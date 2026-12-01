@@ -42,6 +42,29 @@ function edit(next){
  availability();$("editor").hidden=false;$("editor").scrollIntoView({block:"nearest"});
 }
 const departments={"Animator":"ကာတွန်းလှုပ်ရှားမှု","Video Editor":"ဗီဒီယိုတည်းဖြတ်","Script Writer":"ဇာတ်ညွှန်း","Voice Actor":"အသံသရုပ်ဆောင်","Character & Background Artist":"ဇာတ်ကောင်နှင့် နောက်ခံပုံ","Team Manager":"အဖွဲ့စီမံခန့်ခွဲမှု","Founder":"တည်ထောင်သူ","Other":"အခြား"};
+function hourSummary(box,from,until){
+ const roster=state.roster??[];
+ if(!roster.length)return;
+ const totals=new Map();
+ for(const w of state.periods){
+   const t=totals.get(w.staff_id)??{ms:0,open:false};
+   if(w.ended_at)t.ms+=Math.max(0,Math.min(+new Date(w.ended_at),until)-Math.max(+new Date(w.started_at),from));
+   else t.open=true;
+   totals.set(w.staff_id,t);
+ }
+ paragraph(box,"၇ နာရီ အလုပ်မှတ်တမ်း စစ်ဆေးရန်","h3");
+ const hours=m=>number(Math.floor(m/60))+" နာရီ "+number(m%60)+" မိနစ်";
+ for(const person of roster){
+   const t=totals.get(person.id);
+   const minutes=Math.floor((t?.ms??0)/60000);
+   const remaining=Math.max(0,420-minutes);
+   const item=document.createElement("div");item.className="entry";box.append(item);
+   paragraph(item,person.display_name+" · "+(departments[person.position]||person.position||"အခြား"),"strong");
+   const status=person.exempt==="leave"?"ခွင့်အတည်ပြုပြီး":person.exempt==="holiday"?"ပိတ်ရက်":!t?"မှတ်တမ်း မတင်ရသေး":remaining?"၇ နာရီ မပြည့်သေး":"၇ နာရီ ပြည့်ပြီး";
+   paragraph(item,status+(t?.open?" · မပိတ်ရသေးသော အချိန်ပိုင်းရှိ":""));
+   paragraph(item,"သိမ်းပြီးချိန် — "+hours(minutes)+(!person.exempt&&remaining?" · ကျန် — "+hours(remaining):""));
+ }
+}
 function report(){
  const box=$("report");box.replaceChildren();
  const team=state.admin && $("scope").value==="team";
@@ -51,8 +74,9 @@ function report(){
    if(!groups.has(key))groups.set(key,[]);
    groups.get(key).push(w);
  }
- if(!groups.size){paragraph(box,"ဤရက်အတွက် မှတ်တမ်း မရှိသေးပါ။");return}
  const from=+new Date(state.day+"T00:00:00+06:30"),until=from+86400000;
+ hourSummary(box,from,until);
+ if(!groups.size){paragraph(box,"ဤရက်အတွက် အချိန်ပိုင်းမှတ်တမ်း မရှိသေးပါ။");return}
  const lists=Array.from(groups.values());
  if(team)lists.sort((a,b)=>a[0].position.localeCompare(b[0].position));
  let department=null;
