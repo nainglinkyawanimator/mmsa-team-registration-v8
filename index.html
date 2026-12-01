@@ -11,21 +11,51 @@ input,select,button{font:inherit;width:100%;min-height:50px;border-radius:9px;pa
 </style></head><body><main><header><p lang="en">MMSA Team Management</p><h1 lang="en">Staff registration</h1></header>
 <form><label for="name">အမည်အပြည့်အစုံ</label><input id="name" autocomplete="name" maxlength="100" required>
 <label for="position">အလုပ်တာဝန်</label><select id="position" required><option value="">ရွေးချယ်ပါ</option><option>Script Writer</option><option>Voice Actor</option><option>Character &amp; Background Artist</option><option>Animator</option><option>Video Editor</option><option>Team Manager</option><option>Other</option></select>
-<button disabled>စာရင်းသွင်းမည်</button></form><p id="status" role="status" aria-live="polite">Telegram မှ ဖွင့်ပေးပါ။</p></main>
+<button disabled>စာရင်းသွင်းမည်</button></form><p id="status" role="status" aria-live="polite">Telegram မှ ဖွင့်ပေးပါ။</p><button type="button" id="chat" hidden>Bot နဲ့ စကားပြောရန်</button></main>
 <script type="module">
 const app=window.Telegram?.WebApp;
 const form=document.querySelector("form"), button=form.querySelector("button"), status=document.querySelector("#status");
-const messages={pending:"စာရင်းသွင်းပြီးပါပြီ။ စီမံခန့်ခွဲသူ၏ အတည်ပြုချက်ကို စောင့်ပေးပါ။", existing:"ဤ Telegram အကောင့်အတွက် ဝန်ထမ်းမှတ်တမ်း ရှိပြီးသားဖြစ်သည်။",telegram:"Telegram ထဲမှ ဖောင်ကို ပိတ်ပြီး ပြန်ဖွင့်ပေးပါ။",membership:"စာရင်းသွင်းရန် MMSA အဖွဲ့ဝင် ဖြစ်ရပါမည်။",membership_check:"အဖွဲ့ဝင်ဖြစ်ကြောင်း စစ်ဆေး၍ မရသေးပါ။ ခဏနေ ပြန်ကြိုးစားပေးပါ။",form:"အမည်နှင့် အလုပ်တာဝန်ကို ပြန်စစ်ပေးပါ။"};
-if(app?.initData){app.ready();app.expand();button.disabled=false;status.textContent="သင့် Telegram အကောင့်ဖြင့် စာရင်းသွင်းပါမည်။";}
-form.addEventListener("submit",async event=>{
-  event.preventDefault();if(button.disabled || !app?.initData)return;
-  button.disabled=true;status.textContent="စစ်ဆေးနေပါသည်…";
+const chat=document.querySelector("#chat");
+const chatLink="https://t.me/MMSA_Team_Manager_Bot?start=staff";
+const messages={
+  approved:"ဝန်ထမ်းအဖြစ် အတည်ပြုပြီးပါပြီ။",
+  active:"သင့်အကောင့်ကို အတည်ပြုပြီးသားပါ။",
+  inactive:"ဤအကောင့်အတွက် စီမံခန့်ခွဲသူထံ ဆက်သွယ်ပေးပါ။",
+  new:"သင့် Telegram အကောင့်ဖြင့် စာရင်းသွင်းပါမည်။",
+  telegram:"Telegram ထဲမှ ဖောင်ကို ပိတ်ပြီး ပြန်ဖွင့်ပေးပါ။",
+  membership:"စာရင်းသွင်းရန် MMSA အဖွဲ့ဝင် ဖြစ်ရပါမည်။",
+  membership_check:"အဖွဲ့ဝင်ဖြစ်ကြောင်း စစ်ဆေး၍ မရသေးပါ။ ခဏနေ ပြန်ကြိုးစားပေးပါ။",
+  form:"အမည်နှင့် အလုပ်တာဝန်ကို ပြန်စစ်ပေးပါ။"
+};
+async function verify(extra={}){
+  button.disabled=true;
+  status.textContent="စစ်ဆေးနေပါသည်…";
   try{
-    const response=await fetch("https://cbkzfskoymwmcnekkcgl.supabase.co/functions/v1/mmsa-team-registration-v8",{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:app.initData,fullName:document.querySelector("#name").value,position:document.querySelector("#position").value})});
+    const response=await fetch("https://cbkzfskoymwmcnekkcgl.supabase.co/functions/v1/mmsa-team-registration-v8",{
+      method:"POST",credentials:"omit",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({initData:app.initData,...extra})
+    });
     const {result}=await response.json();
     status.textContent=messages[result]??"ခဏနေ ပြန်ကြိုးစားပေးပါ။";
-    if(response.ok && ["pending","existing"].includes(result)){form.hidden=true;return;}
-  }catch{status.textContent="ချိတ်ဆက်၍မရပါ။ ပြန်ကြိုးစားပေးပါ။";}
-  button.disabled=false;
+    if(response.ok && ["active","approved"].includes(result)){
+      form.hidden=true;
+      chat.hidden=false;
+    }else if(result==="inactive"){
+      form.hidden=true;
+    }
+  }catch{
+    status.textContent="ချိတ်ဆက်၍မရပါ။ ပြန်ကြိုးစားပေးပါ။";
+  }finally{
+    button.disabled=false;
+  }
+}
+chat.addEventListener("click",()=>{
+  app.openTelegramLink(chatLink);
+  app.close();
 });
+form.addEventListener("submit",event=>{
+  event.preventDefault();
+  if(!button.disabled && app?.initData) verify({fullName:document.querySelector("#name").value,position:document.querySelector("#position").value});
+});
+if(app?.initData){app.ready();app.expand();verify();}
 </script></body></html>
