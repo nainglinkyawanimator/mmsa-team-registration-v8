@@ -1,4 +1,4 @@
-import {roles,progressLabels,tracksSeconds} from "./roles.js";
+import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=desktop-2";
 const $=id=>document.getElementById(id);
 const app=window.Telegram?.WebApp;
 const api="https://cbkzfskoymwmcnekkcgl.supabase.co/functions/v1/mmsa-work-periods";
@@ -102,5 +102,16 @@ $("editor").onsubmit=async e=>{
  }catch(e){$("message").textContent=errors[e.message]||errors.retry;$("message").scrollIntoView({block:"nearest"})}
  finally{saving=false;$("fields").disabled=false;$("day").disabled=$("scope").disabled=false;}
 };
-if(app?.initData){$("launch").hidden=true;app.ready();app.expand();load();}
+if(app?.initData){
+ $("launch").hidden=true;app.ready();app.expand();
+ if(app.isVersionAtLeast?.("8.0") && typeof app.requestFullscreen==="function"){
+   const screen=$("screen");
+   function updateScreen(){screen.textContent=app.isFullscreen?"မူလအရွယ်သို့ ပြန်သွားရန်":"မျက်နှာပြင်ချဲ့ရန်"}
+   function unavailable(){screen.hidden=true;$("message").textContent="ဤဝင်းဒိုးတွင် မျက်နှာပြင်အပြည့် ဖွင့်၍မရပါ။"}
+   screen.hidden=false;updateScreen();
+   screen.onclick=()=>{try{if(app.isFullscreen)app.exitFullscreen();else app.requestFullscreen()}catch{unavailable()}};
+   app.onEvent("fullscreenChanged",updateScreen);app.onEvent("fullscreenFailed",unavailable);
+ }
+ load();
+}
 

@@ -5,7 +5,13 @@
 const launchParams=new URLSearchParams(location.hash.slice(1));
 const startParam=new URLSearchParams(location.search).get("tgWebAppStartParam") ||
   launchParams.get("tgWebAppStartParam") || new URLSearchParams(launchParams.get("tgWebAppData")||"").get("start_param");
-if(startParam==="work")location.replace("./work.html"+location.search+location.hash);
+if(startParam==="work" || startParam==="work_layout"){
+  const workUrl=new URL("./work.html",location.href);
+  workUrl.search=location.search;
+  workUrl.searchParams.set("layout","desktop-2");
+  workUrl.hash=location.hash;
+  location.replace(workUrl.href);
+}
 </script>
 <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
