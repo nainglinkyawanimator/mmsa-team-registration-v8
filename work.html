@@ -1,7 +1,35 @@
 <!doctype html><html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>MMSA · အလုပ်မှတ်တမ်း</title>
 <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
 <style>
-*{box-sizing:border-box}body{font:16px/1.7 system-ui,sans-serif;margin:0;background:var(--tg-theme-secondary-bg-color,#eef3f1);color:var(--tg-theme-text-color,#172d28)}main{max-width:690px;margin:auto;padding:18px}header,section{background:var(--tg-theme-bg-color,#fff);border-radius:14px;padding:18px;margin:12px 0}header{border-top:4px solid #19735b}h1,h2,h3,p{margin:0 0 8px}h1{font-size:25px}h2{font-size:19px}h3{font-size:17px}label{display:block;margin-top:12px}input,textarea,select,button{width:100%;font:inherit;min-height:44px;border-radius:8px;padding:7px 10px}input,textarea,select{background:var(--tg-theme-bg-color,#fff);color:inherit;border:1px solid #889c94}button{margin-top:10px;background:var(--tg-theme-button-color,#15674f);color:var(--tg-theme-button-text-color,#fff);border:0;cursor:pointer}button:disabled{opacity:.6}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.entry{padding:10px 0;border-top:1px solid #a4b0aa66;overflow-wrap:anywhere}.entry p{white-space:pre-wrap}.record{margin-top:12px}#message{font-weight:600}a{color:var(--tg-theme-link-color,#16735a)}[hidden]{display:none!important}@media(max-width:380px){.row{grid-template-columns:1fr}}
+* { box-sizing:border-box }
+body { margin:0; font:16px/1.75 system-ui,sans-serif; background:var(--tg-theme-secondary-bg-color,#eef3f1); color:var(--tg-theme-text-color,#172d28) }
+main { max-width:1160px; margin:auto; padding:clamp(10px,2.5vw,28px) }
+header,section { background:var(--tg-theme-bg-color,#fff); border-radius:14px; padding:clamp(16px,2.4vw,28px); min-width:0 }
+header { border-top:4px solid #19735b; margin-bottom:14px }
+#workspace { display:grid; gap:14px; align-items:start }
+h1,h2,h3,p { margin:0 0 8px; overflow-wrap:anywhere }
+h1 { font-size:clamp(21px,3vw,28px) } h2 { font-size:19px } h3 { font-size:17px }
+label { display:block; margin-top:12px; min-width:0 }
+input,textarea,select,button { width:100%; min-width:0; max-width:100%; font:inherit; min-height:46px; border-radius:8px; padding:8px 10px }
+input,textarea,select { display:block; margin-top:4px; background:var(--tg-theme-bg-color,#fff); color:inherit; border:1px solid #889c94 }
+textarea { min-height:78px; resize:vertical }
+button { background:var(--tg-theme-button-color,#15674f); color:var(--tg-theme-button-text-color,#fff); border:0; cursor:pointer }
+button:disabled { opacity:.6 }
+.row,#specific { display:grid; grid-template-columns:minmax(0,1fr); column-gap:12px }
+.row:has(>button) { gap:8px; margin-top:14px }
+#editor { margin-top:20px } #fields { min-inline-size:0 }
+#production .row,#finalDuration .row { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.entry { padding:12px 0; border-top:1px solid #a4b0aa66; overflow-wrap:anywhere }
+.entry p { white-space:pre-wrap }
+#message { font-weight:600 } #message:empty { display:none }
+a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important }
+@media(min-width:640px) {
+  .row,#specific { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(min-width:960px) {
+  #workspace { grid-template-columns:minmax(0,3fr) minmax(0,2fr) }
+  #workspace>section:last-child .row { grid-template-columns:minmax(0,1fr) }
+}
 </style></head><body><main><header><p>MMSA အဖွဲ့စီမံခန့်ခွဲမှု</p><h1>နေ့စဉ် အလုပ်မှတ်တမ်း</h1><p id="message" role="status">တယ်လီဂရမ်မှ ဖွင့်ပေးပါ။</p><a id="launch" href="https://t.me/MMSA_Team_Manager_Bot?startapp=work">တယ်လီဂရမ်တွင် ဖွင့်ရန်</a><button id="retry" hidden>မှတ်တမ်း ပြန်ဖတ်ရန်</button></header>
 <div id="workspace" hidden><section><h2>အလုပ်ချိန်ပိုင်း</h2><p id="current"></p><div class="row"><button id="live"></button><button id="manual">အချိန်ကို ကိုယ်တိုင်ဖြည့်ရန်</button></div>
 <form id="editor" hidden><h3 id="formTitle"></h3><fieldset id="fields" style="border:0;padding:0;margin:0">

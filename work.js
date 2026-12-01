@@ -52,6 +52,7 @@ function report(){
      const entry=document.createElement("div");entry.className="entry";box.append(entry);
      paragraph(entry,"အပိုင်း "+number(i+1)+" · "+clock(w.started_at)+" – "+(w.ended_at?clock(w.ended_at):"လုပ်ဆဲ"),"strong");
      paragraph(entry,w.project+" · "+w.activity);
+     if(w.position==="Animator" && w.details.episode)paragraph(entry,"အပိုင်း / ခေါင်းစဉ် — "+w.details.episode);
      const labels=roles[w.position]??[];
      for(const f of labels){if(w.details[f.key])paragraph(entry,f.label+" — "+w.details[f.key])}
      if(w.outcome)paragraph(entry,w.outcome+" · "+progressLabels[w.progress]);
@@ -70,7 +71,7 @@ async function load(note=""){
  try{const data=await call({action:"view",day:$("day").value||undefined,team:$("scope").value==="team"});
  if(sequence!==revision)return;
  state=data;$("day").value=data.day;$("day").max=data.today;$("scopeWrap").hidden=!data.admin;
- $("live").textContent=data.open?"ဒီအပိုင်း ပြီးပြီ":"အလုပ်စမည် / အချိန်ပိုင်း ထပ်ထည့်ရန်";
+ $("live").textContent=data.open?"ဒီအပိုင်း ပြီးပြီ":"အလုပ်ချိန်ပိုင်း စတင်ရန်";
  $("current").textContent=data.open?"လုပ်ဆဲ — "+data.open.project+" · "+clock(data.open.started_at)+" မှ စတင်သည်။":"မြန်မာစံတော်ချိန်ဖြင့် မှတ်တမ်းတင်ပါမည်။";
  $("workspace").hidden=false;$("retry").hidden=true;$("message").textContent=note;report();
  }catch(e){if(sequence===revision){$("message").textContent=errors[e.message]||errors.retry;$("retry").hidden=false;}}
