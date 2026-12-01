@@ -41,12 +41,26 @@ function edit(next){
  if(next==="manual"){const stamp=local(Date.now());$("begin").value=state.day+"T09:00";$("end").value=state.day===stamp.slice(0,10)?stamp:state.day+"T17:00"}
  availability();$("editor").hidden=false;$("editor").scrollIntoView({block:"nearest"});
 }
+const departments={"Animator":"ကာတွန်းလှုပ်ရှားမှု","Video Editor":"ဗီဒီယိုတည်းဖြတ်","Script Writer":"ဇာတ်ညွှန်း","Voice Actor":"အသံသရုပ်ဆောင်","Character & Background Artist":"ဇာတ်ကောင်နှင့် နောက်ခံပုံ","Team Manager":"အဖွဲ့စီမံခန့်ခွဲမှု","Founder":"တည်ထောင်သူ","Other":"အခြား"};
 function report(){
  const box=$("report");box.replaceChildren();
- const groups=new Map();for(const w of state.periods){if(!groups.has(w.staff_id))groups.set(w.staff_id,[]);groups.get(w.staff_id).push(w)}
+ const team=state.admin && $("scope").value==="team";
+ const groups=new Map();
+ for(const w of state.periods){
+   const key=team?JSON.stringify([w.position,w.staff_id]):w.staff_id;
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(w);
+ }
  if(!groups.size){paragraph(box,"ဤရက်အတွက် မှတ်တမ်း မရှိသေးပါ။");return}
  const from=+new Date(state.day+"T00:00:00+06:30"),until=from+86400000;
- for(const list of groups.values()){
+ const lists=Array.from(groups.values());
+ if(team)lists.sort((a,b)=>a[0].position.localeCompare(b[0].position));
+ let department=null;
+ for(const list of lists){
+   if(team && department!==list[0].position){
+     department=list[0].position;
+     paragraph(box,"ဌာန — "+(departments[department]||department),"h2");
+   }
    paragraph(box,list[0].display_name,"h3");let total=0,produced=0;
    list.forEach((w,i)=>{
      const entry=document.createElement("div");entry.className="entry";box.append(entry);

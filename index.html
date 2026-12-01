@@ -8,7 +8,7 @@ const startParam=new URLSearchParams(location.search).get("tgWebAppStartParam") 
 if(startParam==="work" || startParam==="work_layout"){
   const workUrl=new URL("./work.html",location.href);
   workUrl.search=location.search;
-  workUrl.searchParams.set("layout","desktop-2");
+  workUrl.searchParams.set("layout","team-dept-1");
   workUrl.hash=location.hash;
   location.replace(workUrl.href);
 }
