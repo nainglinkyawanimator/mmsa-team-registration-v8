@@ -1,3 +1,4 @@
+import {initTasks} from "./tasks.js?v=1";
 import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=desktop-2";
 const $=id=>document.getElementById(id);
 const app=window.Telegram?.WebApp;
@@ -15,8 +16,10 @@ async function call(body){
  try{const r=await fetch(api,{method:"POST",credentials:"omit",signal:control.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:app.initData,...body})});
  const data=await r.json();if(!r.ok)throw Error(data.error||"retry");return data}finally{clearTimeout(timer)}
 }
+const taskUI=initTasks(call);
 function workFields(){return roles[state.position]??[]}
 function buildFields(){
+ taskUI.fillPicker();
  $("specific").replaceChildren();
  for(const f of workFields()){
    const label=document.createElement("label");label.textContent=f.label+(f.optional?" (သိပါက)":"");
@@ -108,13 +111,13 @@ async function load(note=""){
  const sequence=++revision;
  try{const data=await call({action:"view",day:$("day").value||undefined,team:$("scope").value==="team"});
  if(sequence!==revision)return;
- state=data;$("day").value=data.day;$("day").max=data.today;$("scopeWrap").hidden=!data.admin;
+ state=data;taskUI.enable(data.admin,data.today);$("day").value=data.day;$("day").max=data.today;$("scopeWrap").hidden=!data.admin;
  $("live").textContent=data.open?"ဒီအပိုင်း ပြီးပြီ":"အလုပ်ချိန်ပိုင်း စတင်ရန်";
  $("current").textContent=data.open?"လုပ်ဆဲ — "+data.open.project+" · "+clock(data.open.started_at)+" မှ စတင်သည်။":"မြန်မာစံတော်ချိန်ဖြင့် မှတ်တမ်းတင်ပါမည်။";
  $("workspace").hidden=false;$("retry").hidden=true;$("message").textContent=note;report();
  }catch(e){if(sequence===revision){$("message").textContent=errors[e.message]||errors.retry;$("retry").hidden=false;}}
 }
-$("previous").onchange=()=>{const v=state.recent[$("previous").value];if(!v)return;$("project").value=v.project;$("activity").value=v.activity;for(const f of workFields())$("field-"+f.key).value=v.details[f.key]||"";availability()};
+$("previous").onchange=()=>{$("workTask").value="";const v=state.recent[$("previous").value];if(!v)return;$("project").value=v.project;$("activity").value=v.activity;for(const f of workFields())$("field-"+f.key).value=v.details[f.key]||"";availability()};
 $("specific").onchange=availability;$("progress").onchange=availability;
 for(const [k,v] of Object.entries(progressLabels))option($("progress"),k,v);
 $("live").onclick=()=>{if(!saving)edit(state.open?"finish":"start")};$("manual").onclick=()=>{if(!saving)edit("manual")};$("cancel").onclick=()=>$("editor").hidden=true;
@@ -125,6 +128,7 @@ $("editor").onsubmit=async e=>{
  const body={action:mode,id},fail=()=>{throw Error("form")};
  try{
  if(mode!=="finish"){
+   body.taskId=$("workTask").value||null;
    body.project=$("project").value.trim();body.activity=$("activity").value.trim();if(!body.project||!body.activity)fail();body.details={};
    for(const f of workFields()){const v=$("field-"+f.key).value.trim();if(!v&&!f.optional)fail();if(v)body.details[f.key]=v;}
  }
