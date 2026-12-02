@@ -1,3 +1,4 @@
+import {assetPicker,showHistory} from "./task-files.js";
 const labels={assigned:"တာဝန်ပေးထား",accepted:"လက်ခံပြီး",in_progress:"လုပ်ဆဲ",blocked:"အကူအညီလိုသည်",submitted:"စစ်ဆေးရန်",revision:"ပြန်ပြင်ရန်",approved:"အတည်ပြုပြီး",cancelled:"ပယ်ဖျက်ပြီး"};
 const actions={assigned:["accepted","blocked"],accepted:["in_progress","blocked"],in_progress:["submitted","blocked"],blocked:["in_progress"],revision:["in_progress","blocked"]};
 const verbs={accepted:"လက်ခံမည်",in_progress:"စလုပ်မည်",blocked:"အကူအညီတောင်းမည်",submitted:"စစ်ဆေးရန် တင်မည်",approved:"အတည်ပြုမည်",revision:"ပြန်ပြင်ခိုင်းမည်"};
@@ -5,12 +6,13 @@ const $=id=>document.getElementById(id);
 export function initTasks(call){
  let data={tasks:[],people:[]},admin=false,today="",scope="mine",busy=false,requestId=crypto.randomUUID(),loaded=false;
  const form=$("taskForm"),message=$("taskMessage"),picker=$("workTask");
+ const assignedFiles=assetPicker(form);form.insertBefore(form.lastElementChild,form.querySelector('button[type="submit"]'));
  function available(t){return t.assignee_id===data.self && !["approved","submitted","cancelled"].includes(t.status) && (!t.prerequisite_id||t.prerequisite_status==="approved")}
  function fillPicker(){const old=picker.value;picker.replaceChildren(new Option("မရွေးထားပါ",""));for(const t of data.tasks.filter(available))picker.add(new Option([t.project,t.title].filter(Boolean).join(" · "),t.id));picker.value=old;if(picker.selectedIndex<0)picker.selectedIndex=0}
  picker.onchange=()=>{const t=data.tasks.find(t=>t.id===picker.value);if(t){$("previous").value="";$("project").value=t.project||t.title;$("activity").value=t.title}};
  const date=t=>t.deadline?new Date(Date.parse(t.deadline)+23400000).toISOString().slice(0,10):"";
  async function refresh(){data=await call({action:"tasks"});fillPicker();render()}
- async function run(fn){if(busy)return;busy=true;message.textContent="စောင့်ပေးပါ…";try{const result=await fn();message.textContent=result||""}catch(e){message.textContent=({waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။"}finally{busy=false}}
+ async function run(fn){if(busy)return;busy=true;message.textContent="စောင့်ပေးပါ…";try{const result=await fn();message.textContent=result||""}catch(e){message.textContent=({fileSize:"တစ်ဖိုင်ကို ၅၀ MB အထိ တင်နိုင်ပါတယ်။ ဖိုင်ကြီးရင် လင့်ခ်ထည့်ပါ။",upload:"ဖိုင်တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။"}finally{busy=false}}
  function text(box,tag,value){const el=document.createElement(tag);el.textContent=value;box.append(el)}
  function render(){
  const box=$("taskCards");box.replaceChildren();const query=$("taskSearch").value.trim().toLowerCase();
@@ -22,16 +24,19 @@ export function initTasks(call){
  if(t.description)text(card,"p","တင်ပေးရန် — "+t.description);
  if(t.prerequisite)text(card,"p","ရှေ့အလုပ် — "+t.prerequisite+" · "+labels[t.prerequisite_status]);
  if(t.note && t.note!==t.description)text(card,"p",t.note);
+ showHistory(card,t.events,call,run);
  const next=t.status==="submitted"&&admin?["approved","revision"]:t.assignee_id===data.self?(actions[t.status]||[]):[];
  let note;
  if(next.some(s=>["blocked","submitted","revision"].includes(s))){note=document.createElement("textarea");note.placeholder="အခက်အခဲ၊ တင်ပေးသောရလဒ် / ဖိုင်လင့်ခ်၊ သို့မဟုတ် ပြင်ရမည့်အချက်";note.maxLength=800;card.append(note)}
+ const resultFiles=next.includes("submitted")?assetPicker(card):null;
+ const operationId=crypto.randomUUID();
  for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";card.append(btn);
- btn.onclick=()=>run(async()=>{const value=note?.value.trim()||"";if(["blocked","submitted","revision"].includes(status)&&!value){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,note:value});await refresh();return feedback(result)})}
+ btn.onclick=()=>run(async()=>{const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,note:value,operationId,assets});await refresh();return feedback(result)})}
  }}
  const feedback=r=>r.deliveryFailed?"သိမ်းပြီးပါပြီ။ သီးသန့်စာ ပို့မရသူရှိပါတယ်။ Bot မှာ Start နှိပ်ထားပေးပါ။":"သိမ်းပြီးပါပြီ။";
  function show(which){run(async()=>{scope=which;await refresh();$("taskList").hidden=false;form.hidden=true})}
  $("mineTasks").onclick=()=>show("mine");$("teamTasks").onclick=()=>show("team");$("taskSearch").oninput=render;
  $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;f.person.replaceChildren(new Option("ရွေးပါ",""));data.people.forEach(p=>f.person.add(new Option(p.display_name+" · "+(p.job_title||""),p.id)));f.prerequisite.replaceChildren(new Option("မရှိပါ",""));data.tasks.filter(t=>t.status!=="cancelled").forEach(t=>f.prerequisite.add(new Option([t.project,t.title,t.person].filter(Boolean).join(" · "),t.id)));f.deadline.min=today;form.hidden=false;$("taskList").hidden=true});
- form.onsubmit=e=>{e.preventDefault();run(async()=>{const r=await call({action:"assign",id:requestId,...Object.fromEntries(new FormData(form))});requestId=crypto.randomUUID();form.reset();form.hidden=true;scope="team";$("taskList").hidden=false;await refresh();return feedback(r)})};
- return {fillPicker,enable(isAdmin,day){admin=isAdmin;today=day;$("taskPanel").hidden=false;$("teamTasks").hidden=$("assignTask").hidden=!admin;if(!loaded){loaded=true;refresh().catch(()=>{loaded=false;message.textContent="တာဝန်စာရင်း ပြန်ဖွင့်ပေးပါ။"})}}};
+ form.onsubmit=e=>{e.preventDefault();run(async()=>{const r=await call({action:"assign",id:requestId,assets:await assignedFiles.collect(call,requestId,"assign"),...Object.fromEntries(new FormData(form))});requestId=crypto.randomUUID();assignedFiles.clear();form.reset();form.hidden=true;scope="team";$("taskList").hidden=false;await refresh();return feedback(r)})};
+ return {fillPicker,enable(isAdmin,day){admin=isAdmin;today=day;$("taskPanel").hidden=false;$("teamTasks").hidden=$("assignTask").hidden=!admin;if(!loaded){loaded=true;refresh().then(()=>{const id=new URLSearchParams(location.search).get("task");const task=data.tasks.find(t=>t.id===id);if(task){scope=admin?"team":"mine";$("taskSearch").value=task.title;render();$("taskList").hidden=false;$("taskList").scrollIntoView()}}).catch(()=>{loaded=false;message.textContent="တာဝန်စာရင်း ပြန်ဖွင့်ပေးပါ။"})}}};
 }

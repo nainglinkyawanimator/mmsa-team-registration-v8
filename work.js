@@ -1,4 +1,4 @@
-import {initTasks} from "./tasks.js?v=1";
+import {initTasks} from "./tasks.js?v=files-1";
 import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=desktop-2";
 const $=id=>document.getElementById(id);
 const app=window.Telegram?.WebApp;
