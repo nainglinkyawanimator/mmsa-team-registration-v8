@@ -1,3 +1,4 @@
+import {announce} from "./feedback.js";
 export function deadlineControls(card,task,user,save){
  const request=task.deadline_request;
  const pending=request?.status==="pending";
@@ -18,7 +19,7 @@ export function deadlineControls(card,task,user,save){
  }
  if(pending||!active||task.assignee_id!==user.self)return;
  const form=document.createElement("form");const params=new URLSearchParams(location.search);form.hidden=!(params.get("adjust")==="1" && params.get("task")===task.id);
- button("🕒 အချိန်ညှိရန်",()=>{form.hidden=!form.hidden;if(!form.hidden)when.focus()});card.append(form);
+ button("🕒 အချိန်ညှိရန်",()=>{form.hidden=!form.hidden;if(!form.hidden){when.focus();announce("တင်နိုင်မည့်အချိန်နဲ့ အကြောင်းရင်းကို ဖြည့်ပေးပါ။")}else announce("အချိန်ညှိဖောင် ပိတ်ပြီးပါပြီ။")});card.append(form);
  function field(label,tag){
   const wrapper=document.createElement("label");wrapper.textContent=label;
   const el=document.createElement(tag);el.required=true;wrapper.append(el);form.append(wrapper);return el;

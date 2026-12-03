@@ -1,3 +1,4 @@
+import {announce,waiting} from "./feedback.js";
 const kinds=["Script","Audio","CTA Project","Background","Character","Reference","အခြား"];
 function uploadFile(url,file,status){
  return new Promise((resolve,reject)=>{
@@ -39,7 +40,7 @@ export function assetPicker(parent,call,getContext){
  legend.textContent="ပူးတွဲဖိုင်များ";box.append(legend,rows);parent.append(box);
  const entries=[];
  function add(link){
-  if(entries.length>=25)return;
+  if(entries.length>=25){announce("ဖိုင် ၂၅ ခုအထိသာ တွဲနိုင်ပါတယ်။","error");return}
   const row=document.createElement("div"),kind=document.createElement("select"),input=document.createElement("input"),del=document.createElement("button");
   kinds.forEach(k=>kind.add(new Option(k,k)));kind.setAttribute("aria-label","ဖိုင်အမျိုးအစား");
   input.type=link?"url":"file";input.placeholder="https://…";input.setAttribute("aria-label",link?"ဖိုင်လင့်ခ်":"ဖိုင်ရွေးရန်");
@@ -52,11 +53,14 @@ export function assetPicker(parent,call,getContext){
   }}
   const entry={row,kind,input,name,link,status};entries.push(entry);del.type="button";del.textContent="ဖယ်ရှားရန်";
   row.append(kind,input);if(link)row.append(name);else row.append(status);row.append(del);rows.append(row);
-  del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove()};if(!link)input.click();
+  del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();announce("ပူးတွဲဖိုင်စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};if(!link){announce("တင်မည့်ဖိုင် ရွေးပေးပါ။");input.click()}else{input.focus();announce("မျှဝေမည့် ဖိုင်လင့်ခ် ထည့်ပေးပါ။")}
  }
  for(const [label,link] of [["＋ ဖိုင်ထည့်ရန်",false],["＋ ဖိုင်လင့်ခ်ထည့်ရန်",true]]){const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>add(link);box.append(btn)}
  function begin(e,file){
   const context=getContext();
+  const finish=waiting("ဖိုင်တင်နေပါတယ်။ ခဏစောင့်ပေးပါ…");
+  const progress=new MutationObserver(()=>finish.update(e.status.textContent));
+  progress.observe(e.status,{childList:true});
   e.input.disabled=true;
   const remove=e.row.querySelector("button");remove.disabled=true;
   e.asset=null;e.failure=null;
@@ -81,7 +85,7 @@ export function assetPicker(parent,call,getContext){
   })().catch(err=>{
    e.failure=err;
    e.status.textContent=err.message==="desktopOffline"?"ကွန်ပျူတာတွင် Start MMSA Upload ကို ဖွင့်ပြီး ပြန်စမ်းပါ။ Local network ခွင့်တောင်းလျှင် Allow နှိပ်ပါ။":err.message==="desktopAccount"?"ကွန်ပျူတာနှင့် Mini App မှာ ချန်နယ်တင်ခွင့်ရှိသော Telegram အကောင့်တူ သုံးပေးပါ။":"ဖိုင်တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။";
-  }).finally(()=>{e.input.disabled=false;remove.disabled=false});
+  }).finally(()=>{progress.disconnect();finish(e.failure?e.status.textContent:"ဖိုင်တင်ပြီးပါပြီ။ ဆက်လုပ်နိုင်ပါပြီ။",e.failure?"error":"ready");e.input.disabled=false;remove.disabled=false});
  }
  return {clear(){entries.length=0;rows.replaceChildren()},async collect(call,id,purpose,channelLinks=false){
   const assets=[];

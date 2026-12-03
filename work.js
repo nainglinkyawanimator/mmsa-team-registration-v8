@@ -1,4 +1,5 @@
-import {initTasks} from "./tasks.js?v=assignee-role-1";
+import {announce,waiting} from "./feedback.js";
+import {initTasks} from "./tasks.js?v=feedback-1";
 import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=desktop-2";
 const $=id=>document.getElementById(id);
 const app=window.Telegram?.WebApp;
@@ -16,6 +17,10 @@ async function call(body){
  try{const r=await fetch(body.action==="share"?api.replace("mmsa-work-periods","mmsa-team-share"):api,{method:"POST",credentials:"omit",signal:control.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:app.initData,...body})});
  const data=await r.json();if(!r.ok)throw Error(data.error||"retry");return data}finally{clearTimeout(timer)}
 }
+document.addEventListener("invalid",event=>{
+ const label=event.target.labels?.[0]?.firstChild?.textContent?.trim()||event.target.getAttribute("aria-label")||"အချက်အလက်";
+ announce(label+" ကို ပြန်စစ်ပြီး ဖြည့်ပေးပါ။","error");
+},true);
 const taskUI=initTasks(call);
 function workFields(){return roles[state.position]??[]}
 function buildFields(){
@@ -42,7 +47,7 @@ function edit(next){
  $("formTitle").textContent=next==="finish"?"ဒီအပိုင်း ပြီးပြီ":next==="manual"?"ပြီးခဲ့သော အချိန်ပိုင်း ဖြည့်ရန်":"အလုပ်ချိန်ပိုင်းအသစ်";
  $("save").textContent=next==="start"?"ယခုအချိန်ဖြင့် စတင်မည်":next==="finish"?"ယခုအချိန်ဖြင့် အဆုံးသတ်မည်":"မှတ်တမ်း သိမ်းမည်";
  if(next==="manual"){const stamp=local(Date.now());$("begin").value=state.day+"T09:00";$("end").value=state.day===stamp.slice(0,10)?stamp:state.day+"T17:00"}
- availability();$("editor").hidden=false;$("editor").scrollIntoView({block:"nearest"});
+ announce($("formTitle").textContent+" — အချက်အလက် ဖြည့်ပေးပါ။");availability();$("editor").hidden=false;$("editor").scrollIntoView({block:"nearest"});
 }
 const departments={"Animator":"ကာတွန်းလှုပ်ရှားမှု","Video Editor":"ဗီဒီယိုတည်းဖြတ်","Script Writer":"ဇာတ်ညွှန်း","Voice Actor":"အသံသရုပ်ဆောင်","Character & Background Artist":"ဇာတ်ကောင်နှင့် နောက်ခံပုံ","Team Manager":"အဖွဲ့စီမံခန့်ခွဲမှု","Founder":"တည်ထောင်သူ","Other":"အခြား"};
 function hourSummary(box,from,until){
@@ -109,22 +114,25 @@ function report(){
 }
 async function load(note=""){
  const sequence=++revision;
+ const finish=waiting(state?"မှတ်တမ်း ပြန်ဖတ်နေပါတယ်။ ခဏစောင့်ပေးပါ…":"အကောင့်နဲ့ အလုပ်မှတ်တမ်း ဖတ်နေပါတယ်။ ခဏစောင့်ပေးပါ…");
+ $("retry").disabled=true;
  try{const data=await call({action:"view",day:$("day").value||undefined,team:$("scope").value==="team"});
- if(sequence!==revision)return;
- state=data;taskUI.enable(data.admin,data.today);$("day").value=data.day;$("day").max=data.today;$("scopeWrap").hidden=!data.admin;
+ if(sequence!==revision){finish();return}
+ state=data;const tasksReady=await taskUI.enable(data.admin,data.today);if(sequence!==revision){finish();return}$("day").value=data.day;$("day").max=data.today;$("scopeWrap").hidden=!data.admin;
  $("live").textContent=data.open?"ဒီအပိုင်း ပြီးပြီ":"အလုပ်ချိန်ပိုင်း စတင်ရန်";
  $("current").textContent=data.open?"လုပ်ဆဲ — "+data.open.project+" · "+clock(data.open.started_at)+" မှ စတင်သည်။":"မြန်မာစံတော်ချိန်ဖြင့် မှတ်တမ်းတင်ပါမည်။";
- $("workspace").hidden=false;$("retry").hidden=true;$("message").textContent=note;report();
- }catch(e){if(sequence===revision){$("message").textContent=errors[e.message]||errors.retry;$("retry").hidden=false;}}
+ $("workspace").hidden=false;$("retry").hidden=tasksReady;$("message").textContent=note;report();finish([note,tasksReady?"အသင့်ဖြစ်ပါပြီ။ လုပ်ဆောင်လိုသည့် ခလုတ်ကို ရွေးပါ။":"တာဝန်စာရင်း ဖတ်မရသေးပါ။ မှတ်တမ်း ပြန်ဖတ်ရန် နှိပ်ပါ။"].filter(Boolean).join(" "),tasksReady?"ready":"error");
+ }catch(e){if(sequence===revision){$("message").textContent=errors[e.message]||errors.retry;$("retry").hidden=false;finish([note,$("message").textContent].filter(Boolean).join(" "),"error")}else finish()}finally{if(sequence===revision)$("retry").disabled=false}
 }
 $("previous").onchange=()=>{$("workTask").value="";const v=state.recent[$("previous").value];if(!v)return;$("project").value=v.project;$("activity").value=v.activity;for(const f of workFields())$("field-"+f.key).value=v.details[f.key]||"";availability()};
 $("specific").onchange=availability;$("progress").onchange=availability;
 for(const [k,v] of Object.entries(progressLabels))option($("progress"),k,v);
-$("live").onclick=()=>{if(!saving)edit(state.open?"finish":"start")};$("manual").onclick=()=>{if(!saving)edit("manual")};$("cancel").onclick=()=>$("editor").hidden=true;
+$("live").onclick=()=>{if(!saving)edit(state.open?"finish":"start")};$("manual").onclick=()=>{if(!saving)edit("manual")};$("cancel").onclick=()=>{$("editor").hidden=true;announce("ဖောင် ပိတ်ပြီးပါပြီ။")};
 $("scope").onchange=$("day").onchange=()=>{if(!saving){$("editor").hidden=true;load()}};
 $("retry").onclick=()=>load();
 $("editor").onsubmit=async e=>{
  e.preventDefault();if(saving)return;
+ let finish;
  const body={action:mode,id},fail=()=>{throw Error("form")};
  try{
  if(mode!=="finish"){
@@ -138,10 +146,10 @@ $("editor").onsubmit=async e=>{
    body.newSeconds=$("production").hidden?0:Number($("minutes").value)*60+Number($("seconds").value);
    if(!$("finalDuration").hidden){if(!$("fm").value&&!$("fs").value)fail();body.finalSeconds=Number($("fm").value)*60+Number($("fs").value);}
  }
- saving=true;$("fields").disabled=true;$("day").disabled=$("scope").disabled=true;
+ finish=waiting("အလုပ်မှတ်တမ်း သိမ်းနေပါတယ်။ ခဏစောင့်ပေးပါ…");saving=true;$("fields").disabled=true;$("day").disabled=$("scope").disabled=true;
  await call(body);$("editor").hidden=true;if(body.start)$("day").value=body.start.slice(0,10);else $("day").value="";
- await load("မှတ်တမ်း သိမ်းပြီးပါပြီ။");
- }catch(e){$("message").textContent=errors[e.message]||errors.retry;$("message").scrollIntoView({block:"nearest"})}
+ finish("မှတ်တမ်း သိမ်းပြီးပါပြီ။");await load("မှတ်တမ်း သိမ်းပြီးပါပြီ။");
+ }catch(e){$("message").textContent=errors[e.message]||"သိမ်းပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ မှတ်တမ်းကို ပြန်စစ်ပေးပါ။";(finish||announce)($("message").textContent,"error");$("message").scrollIntoView({block:"nearest"})}
  finally{saving=false;$("fields").disabled=false;$("day").disabled=$("scope").disabled=false;}
 };
 if(app?.initData){
@@ -149,11 +157,10 @@ if(app?.initData){
  if(app.isVersionAtLeast?.("8.0") && typeof app.requestFullscreen==="function"){
    const screen=$("screen");
    function updateScreen(){screen.textContent=app.isFullscreen?"မူလအရွယ်သို့ ပြန်သွားရန်":"မျက်နှာပြင်ချဲ့ရန်"}
-   function unavailable(){screen.hidden=true;$("message").textContent="ဤဝင်းဒိုးတွင် မျက်နှာပြင်အပြည့် ဖွင့်၍မရပါ။"}
+   function unavailable(){announce("မျက်နှာပြင်အပြည့် ဖွင့်၍မရပါ။","error");screen.hidden=true;$("message").textContent="ဤဝင်းဒိုးတွင် မျက်နှာပြင်အပြည့် ဖွင့်၍မရပါ။"}
    screen.hidden=false;updateScreen();
    screen.onclick=()=>{try{if(app.isFullscreen)app.exitFullscreen();else app.requestFullscreen()}catch{unavailable()}};
-   app.onEvent("fullscreenChanged",updateScreen);app.onEvent("fullscreenFailed",unavailable);
+   app.onEvent("fullscreenChanged",()=>{updateScreen();announce("မျက်နှာပြင်အရွယ် ပြောင်းပြီးပါပြီ။")});app.onEvent("fullscreenFailed",unavailable);
  }
  load();
-}
-
+}else{$("launch").hidden=false;announce("Telegram မှာ ဖွင့်ရန် အောက်က လင့်ခ်ကို နှိပ်ပါ။")}

@@ -1,4 +1,5 @@
-import {assetPicker} from "./task-files.js?v=share-1";
+import {announce,waiting} from "./feedback.js";
+import {assetPicker} from "./task-files.js?v=feedback-1";
 
 export function setupShare(call){
  const form=document.getElementById("shareForm"),open=document.getElementById("openShare");
@@ -8,14 +9,15 @@ export function setupShare(call){
  open.onclick=()=>{
   if(!picker)picker=assetPicker(form.querySelector(".shareFiles"),call,()=>({id:draft,purpose:"assign"}));
   form.hidden=false;document.getElementById("taskForm").hidden=true;document.getElementById("taskList").hidden=true;
-  form.elements.shareTitle.focus();
+  form.elements.shareTitle.focus();announce("ဖိုင်မျှဝေရန် ခေါင်းစဉ်ဖြည့်ပြီး ဖိုင်ရွေးပါ။");
  };
  for(const id of ["mineTasks","teamTasks","assignTask"])document.getElementById(id).addEventListener("click",()=>{form.hidden=true});
  form.onsubmit=async event=>{
   event.preventDefault();if(submit.disabled)return;
   const fields=form.querySelector("fieldset");
   submit.disabled=true;fields.disabled=true;
-  let sent=0;
+  const finish=waiting("မျှဝေမည့်ဖိုင်များ စစ်ဆေးနေပါတယ်။ ခဏစောင့်ပေးပါ…");
+  let sent=0,success=false;
   try{
    const assets=await picker.collect(call,draft,"assign",true);
    const urls=[...new Set(assets.map(a=>a.url))];
@@ -29,9 +31,9 @@ export function setupShare(call){
     await call({action:"share",id:receipts.get(url),title,note,url});sent++;
    }
    status.textContent="အဖွဲ့ထဲ ပို့ပြီးပါပြီ။ ဖိုင် "+sent+" ခု";
-   form.reset();picker.clear();draft=crypto.randomUUID();receipts.clear();
+   success=true;form.reset();picker.clear();draft=crypto.randomUUID();receipts.clear();
   }catch(e){
    status.textContent="အတည်ပြုပြီး "+sent+" ဖိုင်။ "+(e.message==="rejected"?"Telegram က ဖိုင်ပို့ခွင့်မပြုပါ။ မူရင်းဖိုင်ပို့စ်နဲ့ bot ရဲ့ ခွင့်ပြုချက်ကို စစ်ပါ။":"ကျန်ဖိုင်များ ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ အဖွဲ့ထဲ စစ်ပြီး ဒီဖောင်ကနေ ပြန်စမ်းပါ။");
-  }finally{fields.disabled=false;submit.disabled=false}
+  }finally{finish(status.textContent,success?"ready":"error");fields.disabled=false;submit.disabled=false}
  };
 }
