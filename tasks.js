@@ -17,7 +17,7 @@ export function initTasks(call){
   return local.slice(17,19)==="59"?local.slice(0,10):local.slice(0,16).replace("T"," ")+" (မြန်မာစံတော်ချိန်)";
  }
  async function refresh(){data=await call({action:"tasks"});fillPicker();render()}
- async function run(fn){if(busy)return;busy=true;message.textContent="စောင့်ပေးပါ…";try{const result=await fn();message.textContent=result||""}catch(e){message.textContent=({expired:"တောင်းဆိုထားသည့်အချိန် ကျော်သွားပါပြီ။ မူလအချိန်အတိုင်း ထားမည်ကို ရွေးပြီး အချိန်အသစ် ပြန်တောင်းနိုင်ပါတယ်။",fileSize:"တစ်ဖိုင်ကို ၅၀ MB အထိ တင်နိုင်ပါတယ်။ ဖိုင်ကြီးရင် လင့်ခ်ထည့်ပါ။",upload:"ဖိုင်တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။"}finally{busy=false}}
+ async function run(fn){if(busy)return;busy=true;message.textContent="စောင့်ပေးပါ…";try{const result=await fn();message.textContent=result||""}catch(e){message.textContent=({pastDue:"နောက်ဆုံးတင်ရမည့် ရက်နှင့်အချိန်ကို ယခုအချိန်ထက် နောက်ကျအောင် ရွေးပေးပါ။",telegram:"Telegram ချိတ်ဆက်ချိန် ကုန်သွားပါပြီ။ ဖြည့်ထားသည့်စာကို ကူးထားပြီး Bot မှ ဖောင်ပြန်ဖွင့်ပါ။",expired:"တောင်းဆိုထားသည့်အချိန် ကျော်သွားပါပြီ။ မူလအချိန်အတိုင်း ထားမည်ကို ရွေးပြီး အချိန်အသစ် ပြန်တောင်းနိုင်ပါတယ်။",fileSize:"တစ်ဖိုင်ကို ၅၀ MB အထိ တင်နိုင်ပါတယ်။ ဖိုင်ကြီးရင် လင့်ခ်ထည့်ပါ။",upload:"ဖိုင်တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။"}finally{busy=false}}
  function text(box,tag,value){const el=document.createElement(tag);el.textContent=value;box.append(el)}
  function render(){
  const box=$("taskCards");box.replaceChildren();const query=$("taskSearch").value.trim().toLowerCase();
@@ -43,6 +43,36 @@ export function initTasks(call){
  function show(which){run(async()=>{scope=which;await refresh();$("taskList").hidden=false;form.hidden=true})}
  $("mineTasks").onclick=()=>show("mine");$("teamTasks").onclick=()=>show("team");$("taskSearch").oninput=render;
  $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;f.person.replaceChildren(new Option("ရွေးပါ",""));data.people.forEach(p=>f.person.add(new Option(p.display_name+" · "+(p.job_title||""),p.id)));f.prerequisite.replaceChildren(new Option("မရှိပါ",""));data.tasks.filter(t=>t.status!=="cancelled").forEach(t=>f.prerequisite.add(new Option([t.project,t.title,t.person].filter(Boolean).join(" · "),t.id)));f.deadline.min=today;form.hidden=false;$("taskList").hidden=true});
- form.onsubmit=e=>{e.preventDefault();run(async()=>{const r=await call({action:"assign",id:requestId,assets:await assignedFiles.collect(call,requestId,"assign"),...Object.fromEntries(new FormData(form))});requestId=crypto.randomUUID();assignedFiles.clear();form.reset();form.hidden=true;scope="team";$("taskList").hidden=false;await refresh();return feedback(r)})};
+ const submit=form.querySelector('button[type="submit"]');
+ const notice=document.createElement("p");
+ notice.setAttribute("role","status");
+ submit.before(notice);
+ form.noValidate=true;
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  if(busy){notice.textContent="လုပ်ဆောင်နေပါတယ်။ ခဏစောင့်ပေးပါ။";return}
+  const invalid=Array.from(form.elements).filter(el=>el.willValidate&&!el.validity.valid);
+  if(invalid.length){
+   const names=invalid.map(el=>el.labels?.[0]?.firstChild?.textContent?.trim()||el.getAttribute("aria-label")||"ဖိုင်လင့်ခ်");
+   notice.textContent="ဖြည့်ရန် သို့မဟုတ် ပြင်ရန် — "+names.join("၊ ");
+   message.textContent=notice.textContent;invalid[0].focus();invalid[0].reportValidity();return;
+  }
+  const fields=Object.fromEntries(new FormData(form));
+  submit.disabled=true;
+  try{
+   await run(async()=>{
+    submit.textContent="စောင့်ပေးပါ…";notice.textContent="ပူးတွဲဖိုင်များ စစ်ဆေးတင်နေပါတယ်…";
+    if(Date.parse(fields.deadline+"T"+fields.deadlineTime+":00+06:30")<=Date.now())throw Error("pastDue");
+    const assets=await assignedFiles.collect(call,requestId,"assign");
+    notice.textContent="တာဝန် သိမ်းနေပါတယ်…";
+    const r=await call({action:"assign",id:requestId,assets,...fields});
+    requestId=crypto.randomUUID();assignedFiles.clear();form.reset();form.hidden=true;scope="team";$("taskList").hidden=false;
+    try{await refresh()}catch{return "တာဝန် သိမ်းပြီးပါပြီ။ စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}
+    return feedback(r);
+   });
+   if(form.hidden){notice.textContent="";message.scrollIntoView({block:"center"})}
+   else{notice.textContent=message.textContent;notice.scrollIntoView({block:"center"})}
+  }finally{submit.disabled=false;submit.textContent="တာဝန်ပေးမည်"}
+ };
  return {fillPicker,enable(isAdmin,day){admin=isAdmin;today=day;$("taskPanel").hidden=false;$("teamTasks").hidden=$("assignTask").hidden=!admin;if(!loaded){loaded=true;refresh().then(()=>{const id=new URLSearchParams(location.search).get("task");const task=data.tasks.find(t=>t.id===id);if(task){scope=admin?"team":"mine";$("taskSearch").value=task.title;render();$("taskList").hidden=false;$("taskList").scrollIntoView()}}).catch(()=>{loaded=false;message.textContent="တာဝန်စာရင်း ပြန်ဖွင့်ပေးပါ။"})}}};
 }
