@@ -7,6 +7,8 @@ main { max-width:1160px; margin:auto; padding:clamp(10px,2.5vw,28px) }
 header,section { background:var(--tg-theme-bg-color,#fff); border-radius:14px; padding:clamp(16px,2.4vw,28px); min-width:0 }
 header { border-top:4px solid #19735b; margin-bottom:14px }
 #workspace { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start }
+main:has(#taskForm:not([hidden])) #workPeriodPanel { display:none }
+main:has(#taskForm:not([hidden])) #workspace { grid-template-columns:minmax(0,1fr) }
 main,form,fieldset,#planning,#ending { min-width:0 }
 main { padding-top:max(clamp(10px,2.5vw,28px),calc(var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px))) }
 #screen { margin-top:8px; width:auto; padding-inline:16px }
@@ -43,7 +45,7 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <label>တာဝန်ခံ<select name="person" required></select></label><label>နောက်ဆုံးတင်ရမည့်ရက်<input name="deadline" type="date" required></label><label>နောက်ဆုံးတင်ရမည့်အချိန် (မြန်မာစံတော်ချိန်)<input name="deadlineTime" type="time" step="60" required></label>
 <label>စောင့်ရမည့် ရှေ့အလုပ်<select name="prerequisite"></select></label><button type="submit">တာဝန်ပေးမည်</button></form>
 <div id="taskList" hidden><label>လူ၊ ဌာန၊ ဇာတ်လမ်း၊ အခြေအနေဖြင့် ရှာရန်<input id="taskSearch" type="search"></label><div id="taskCards"></div></div></section>
-<div id="workspace" hidden><section><h2>အလုပ်ချိန်ပိုင်း</h2><p id="current"></p><div class="row"><button id="live"></button><button id="manual">အချိန်ကို ကိုယ်တိုင်ဖြည့်ရန်</button></div>
+<div id="workspace" hidden><section id="workPeriodPanel"><h2>အလုပ်ချိန်ပိုင်း</h2><p id="current"></p><div class="row"><button id="live"></button><button id="manual">အချိန်ကို ကိုယ်တိုင်ဖြည့်ရန်</button></div>
 <form id="editor" hidden><h3 id="formTitle"></h3><fieldset id="fields" style="border:0;padding:0;margin:0">
 <div id="planning"><label>ပေးအပ်ထားသော တာဝန်<select id="workTask"></select></label><label>အရင်အလုပ်ကို ဆက်လုပ်မည်<select id="previous"></select></label>
 <label>ဇာတ်လမ်းခေါင်းစဉ် / လုပ်ငန်းအမည်<input id="project" maxlength="160"></label><div id="specific"></div>
