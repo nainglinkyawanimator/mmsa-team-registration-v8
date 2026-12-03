@@ -44,7 +44,28 @@ export function initTasks(call){
  const feedback=r=>r.deliveryFailed?"သိမ်းပြီးပါပြီ။ သီးသန့်စာ ပို့မရသူရှိပါတယ်။ Bot မှာ Start နှိပ်ထားပေးပါ။":"သိမ်းပြီးပါပြီ။";
  function show(which){run(async()=>{scope=which;await refresh();$("taskList").hidden=false;form.hidden=true})}
  $("mineTasks").onclick=()=>show("mine");$("teamTasks").onclick=()=>show("team");$("taskSearch").oninput=render;
- $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;f.person.replaceChildren(new Option("ရွေးပါ",""));data.people.forEach(p=>f.person.add(new Option(p.display_name+" · "+(p.job_title||""),p.id)));f.prerequisite.replaceChildren(new Option("မရှိပါ",""));data.tasks.filter(t=>t.status!=="cancelled").forEach(t=>f.prerequisite.add(new Option([t.project,t.title,t.person].filter(Boolean).join(" · "),t.id)));f.deadline.min=today;form.hidden=false;$("taskList").hidden=true});
+ const positionSelect=$("assigneePosition");
+ const positionOf=person=>person.job_title?.trim()||"ရာထူး မသတ်မှတ်ရသေး";
+ function fillPeople(previousPerson=""){
+  const select=form.elements.person;
+  select.replaceChildren(new Option("ရွေးပါ",""));
+  select.disabled=!positionSelect.value;
+  for(const person of data.people){
+   if(positionOf(person)===positionSelect.value)select.add(new Option(person.display_name,person.id));
+  }
+  select.value=previousPerson;
+  if(select.selectedIndex<0)select.selectedIndex=0;
+ }
+ positionSelect.onchange=()=>fillPeople();
+ function fillPositions(){
+  const previousPosition=positionSelect.value,previousPerson=form.elements.person.value;
+  const positions=[...new Set(data.people.map(positionOf))].sort((a,b)=>a.localeCompare(b));
+  positionSelect.replaceChildren(new Option("ရာထူး ရွေးပါ",""));
+  for(const position of positions)positionSelect.add(new Option(position,position));
+  positionSelect.value=positions.includes(previousPosition)?previousPosition:positions.length===1?positions[0]:"";
+  fillPeople(previousPerson);
+ }
+ $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;fillPositions();f.prerequisite.replaceChildren(new Option("မရှိပါ",""));data.tasks.filter(t=>t.status!=="cancelled").forEach(t=>f.prerequisite.add(new Option([t.project,t.title,t.person].filter(Boolean).join(" · "),t.id)));f.deadline.min=today;form.hidden=false;$("taskList").hidden=true});
  const submit=form.querySelector('button[type="submit"]');
  const notice=document.createElement("p");
  notice.setAttribute("role","status");
