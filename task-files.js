@@ -44,12 +44,21 @@ export function assetPicker(parent){
     try{
      const {path,url}=await call({action:"prepare_file",id,purpose,size:file.size});
      await uploadFile(url,file,e.status);
-     e.file=file;e.path=path;e.task=id;
-     e.status.textContent="✓ MMSA ဖိုင်သိုလှောင်ရာတွင် လက်ခံပြီး · Task တွင် သိမ်းရန် စောင့်နေသည်";
+     e.file=file;e.path=path;e.task=id;e.channelUrl=null;
     }catch(err){e.status.textContent="ဖိုင်တင်ပြီးကြောင်း အတည်မပြုနိုင်ပါ။ ချိတ်ဆက်မှုစစ်ပြီး ပြန်ပို့ပေးပါ။";throw err}
     finally{box.disabled=false}
    }
-   assets.push({name:file.name.slice(0,180),kind:e.kind.value,path:e.path});
+   if(!e.channelUrl){
+    box.disabled=true;e.status.textContent="mmsa_fileserver သို့ ပို့နေသည်…";
+    try{
+     const sent=await call({action:"archive_file",id,purpose,path:e.path,name:file.name.slice(0,180)});
+     if(!sent.url)throw Error("archiveRejected");
+     e.channelUrl=sent.url;
+    }catch(error){e.status.textContent="ချန်နယ်ဖိုင်လင့်ခ် မရသေးပါ။ Task မသိမ်းရသေးပါ။";throw error}
+    finally{box.disabled=false}
+   }
+   e.status.textContent="✓ mmsa_fileserver တွင် ဖိုင်ရောက်ပြီး · Task တွင် လင့်ခ်တွဲနေသည်";
+   assets.push({name:file.name.slice(0,180),kind:e.kind.value,path:e.path,channel:true});
   }
   return assets;
  }};
@@ -67,7 +76,9 @@ export function showHistory(card,events,call,run){
   (e.assets||[]).forEach((asset,index)=>{const btn=document.createElement("button");btn.type="button";btn.textContent=asset.kind+" · "+asset.name;details.append(btn);btn.onclick=()=>run(async()=>{
    const url=asset.url||(await call({action:"open_file",event:e.id,index})).url;
    if(new URL(url).protocol!=="https:")throw Error("form");
-   if(window.Telegram?.WebApp?.openLink)window.Telegram.WebApp.openLink(url);else location.assign(url);
+   const app=window.Telegram?.WebApp;
+   if(new URL(url).hostname==="t.me" && app?.openTelegramLink)app.openTelegramLink(url);
+   else if(app?.openLink)app.openLink(url);else location.assign(url);
   })});
  }
 }
