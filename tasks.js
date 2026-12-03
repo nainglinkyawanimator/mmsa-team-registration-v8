@@ -19,14 +19,25 @@ export function initTasks(call){
   const local=new Date(Date.parse(t.deadline)+23400000).toISOString();
   return local.slice(17,19)==="59"?local.slice(0,10):local.slice(0,16).replace("T"," ")+" (မြန်မာစံတော်ချိန်)";
  }
- async function refresh(){data=await call({action:"tasks"});fillPicker();render()}
+ const roleFilter=$("taskRole");
+ const taskRole=t=>t.position?.trim()||"ရာထူး မသတ်မှတ်ရသေး";
+ function fillRoleFilter(){
+  const previous=roleFilter.value;
+  const roles=[...new Set(data.tasks.map(taskRole))].sort((a,b)=>a.localeCompare(b));
+  roleFilter.replaceChildren(new Option("ရာထူးအားလုံး",""));
+  for(const role of roles)roleFilter.add(new Option(role,role));
+  if(roles.includes(previous))roleFilter.value=previous;
+ }
+ roleFilter.onchange=render;
+ async function refresh(){data=await call({action:"tasks"});fillRoleFilter();fillPicker();render()}
  async function run(fn){if(busy)return;busy=true;const panel=$("taskPanel");panel.inert=true;
  const label=document.activeElement?.closest("button")?.textContent;
  const finish=waiting((label?label+" · ":"")+"လုပ်ဆောင်နေပါတယ်။ ခဏစောင့်ပေးပါ…");message.textContent="စောင့်ပေးပါ…";try{const result=await fn();message.textContent=result||"လုပ်ဆောင်ပြီးပါပြီ။";finish(message.textContent)}catch(e){message.textContent=({startBot:"ဘော့တ်ချတ်ကို ဖွင့်ပြီး Start နှိပ်ပါ။ ပြီးရင် ဖိုင်ယူရန် ပြန်နှိပ်ပါ။",copyFailed:"မူရင်းဖိုင်ကို ပို့မရပါ။ တာဝန်ပေးသူထံ ဖိုင် ပြန်စစ်ခိုင်းပါ။",fileUnknown:"ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ ဘော့တ်ချတ်ထဲ အရင်စစ်ပါ။",fileWait:"ခဏစောင့်ပြီးမှ ဖိုင်ယူရန် ပြန်နှိပ်ပါ။",desktopOffline:"ကွန်ပျူတာမှ Start MMSA Upload ကို ဖွင့်ပေးပါ။",desktopAccount:"ကွန်ပျူတာ Telegram အကောင့်နှင့် အသုံးပြုခွင့် ပြန်စစ်ပေးပါ။",archiveUnknown:"Telegram ဆီ ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ ချန်နယ်ထဲတွင် ဖိုင်ရောက်ပါက စာလင့်ခ်ကို ကူးတွဲပေးပါ။",archiveBusy:"ချန်နယ်သို့ ဖိုင်ပို့နေပါသည်။ ခဏနေ ပြန်စမ်းပေးပါ။",archiveRejected:"ချန်နယ်သို့ ဖိုင်ပို့မရသေးပါ။ ပြန်ကြိုးစားပေးပါ။",pastDue:"နောက်ဆုံးတင်ရမည့် ရက်နှင့်အချိန်ကို ယခုအချိန်ထက် နောက်ကျအောင် ရွေးပေးပါ။",telegram:"Telegram ချိတ်ဆက်ချိန် ကုန်သွားပါပြီ။ ဖြည့်ထားသည့်စာကို ကူးထားပြီး Bot မှ ဖောင်ပြန်ဖွင့်ပါ။",expired:"တောင်းဆိုထားသည့်အချိန် ကျော်သွားပါပြီ။ မူလအချိန်အတိုင်း ထားမည်ကို ရွေးပြီး အချိန်အသစ် ပြန်တောင်းနိုင်ပါတယ်။",fileSize:"တစ်ဖိုင်ကို ၅၀ MB အထိ တင်နိုင်ပါတယ်။ ဖိုင်ကြီးရင် လင့်ခ်ထည့်ပါ။",upload:"ဖိုင်တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။";finish(message.textContent,"error")}finally{panel.inert=false;busy=false}}
  function text(box,tag,value){const el=document.createElement(tag);el.textContent=value;box.append(el)}
  function render(){
  const box=$("taskCards");box.replaceChildren();const query=$("taskSearch").value.trim().toLowerCase();
- const matched=data.tasks.filter(t=>(scope==="team"||t.assignee_id===data.self)&&[t.person,t.position,t.project,t.title,labels[t.status],date(t),t.deadline&&Date.parse(t.deadline)<Date.now()&&!["approved","cancelled"].includes(t.status)?"ရက်ကျော်":""].join(" ").toLowerCase().includes(query));
+ $("taskRoleWrap").hidden=scope!=="team";
+ const matched=data.tasks.filter(t=>(scope!=="team"||!roleFilter.value||taskRole(t)===roleFilter.value)&&(scope==="team"||t.assignee_id===data.self)&&[t.person,t.position,t.project,t.title,labels[t.status],date(t),t.deadline&&Date.parse(t.deadline)<Date.now()&&!["approved","cancelled"].includes(t.status)?"ရက်ကျော်":""].join(" ").toLowerCase().includes(query));
  if(!matched.length)text(box,"p","တာဝန် မရှိသေးပါ။");
  for(const t of matched){const card=document.createElement("article");card.className="entry";box.append(card);
  text(card,"h3",[t.project,t.title].filter(Boolean).join(" · "));text(card,"p",[t.person,t.position,labels[t.status],date(t)].filter(Boolean).join(" · "));

@@ -1,5 +1,5 @@
 import {announce,waiting} from "./feedback.js";
-import {initTasks} from "./tasks.js?v=download-1";
+import {initTasks} from "./tasks.js?v=role-filter-1";
 import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=desktop-2";
 const $=id=>document.getElementById(id);
 const app=window.Telegram?.WebApp;
