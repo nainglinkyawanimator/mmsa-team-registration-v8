@@ -1,3 +1,4 @@
+import {setupShare} from "./share.js";
 import {deadlineControls} from "./deadlines.js";
 import {assetPicker,showHistory} from "./task-files.js?v=pc-1";
 const labels={assigned:"တာဝန်ပေးထား",accepted:"လက်ခံပြီး",in_progress:"လုပ်ဆဲ",blocked:"အကူအညီလိုသည်",submitted:"စစ်ဆေးရန်",revision:"ပြန်ပြင်ရန်",approved:"အတည်ပြုပြီး",cancelled:"ပယ်ဖျက်ပြီး"};
@@ -6,6 +7,7 @@ const verbs={accepted:"လက်ခံမည်",in_progress:"စလုပ်မ
 const $=id=>document.getElementById(id);
 export function initTasks(call){
  let data={tasks:[],people:[]},admin=false,today="",scope="mine",busy=false,requestId=crypto.randomUUID(),loaded=false;
+ setupShare(call);
  const form=$("taskForm"),message=$("taskMessage"),picker=$("workTask");
  const assignedFiles=assetPicker(form,call,()=>({id:requestId,purpose:"assign"}));form.insertBefore(form.lastElementChild,form.querySelector('button[type="submit"]'));
  function available(t){return t.assignee_id===data.self && !["approved","submitted","cancelled"].includes(t.status) && (!t.prerequisite_id||t.prerequisite_status==="approved")}
@@ -74,5 +76,5 @@ export function initTasks(call){
    else{notice.textContent=message.textContent;notice.scrollIntoView({block:"center"})}
   }finally{submit.disabled=false;submit.textContent="တာဝန်ပေးမည်"}
  };
- return {fillPicker,enable(isAdmin,day){admin=isAdmin;today=day;$("taskPanel").hidden=false;$("teamTasks").hidden=$("assignTask").hidden=!admin;if(!loaded){loaded=true;refresh().then(()=>{const id=new URLSearchParams(location.search).get("task");const task=data.tasks.find(t=>t.id===id);if(task){scope=admin?"team":"mine";$("taskSearch").value=task.title;render();$("taskList").hidden=false;$("taskList").scrollIntoView()}}).catch(()=>{loaded=false;message.textContent="တာဝန်စာရင်း ပြန်ဖွင့်ပေးပါ။"})}}};
+ return {fillPicker,enable(isAdmin,day){admin=isAdmin;today=day;$("taskPanel").hidden=false;$("openShare").hidden=$("teamTasks").hidden=$("assignTask").hidden=!admin;if(!loaded){loaded=true;refresh().then(()=>{const id=new URLSearchParams(location.search).get("task");const task=data.tasks.find(t=>t.id===id);if(task){scope=admin?"team":"mine";$("taskSearch").value=task.title;render();$("taskList").hidden=false;$("taskList").scrollIntoView()}}).catch(()=>{loaded=false;message.textContent="တာဝန်စာရင်း ပြန်ဖွင့်ပေးပါ။"})}}};
 }

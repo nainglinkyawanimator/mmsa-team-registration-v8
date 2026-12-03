@@ -1,0 +1,37 @@
+import {assetPicker} from "./task-files.js?v=share-1";
+
+export function setupShare(call){
+ const form=document.getElementById("shareForm"),open=document.getElementById("openShare");
+ const status=form.querySelector("[role=status]"),submit=form.querySelector("[type=submit]");
+ let draft=crypto.randomUUID(),picker;
+ const receipts=new Map();
+ open.onclick=()=>{
+  if(!picker)picker=assetPicker(form.querySelector(".shareFiles"),call,()=>({id:draft,purpose:"assign"}));
+  form.hidden=false;document.getElementById("taskForm").hidden=true;document.getElementById("taskList").hidden=true;
+  form.elements.shareTitle.focus();
+ };
+ for(const id of ["mineTasks","teamTasks","assignTask"])document.getElementById(id).addEventListener("click",()=>{form.hidden=true});
+ form.onsubmit=async event=>{
+  event.preventDefault();if(submit.disabled)return;
+  const fields=form.querySelector("fieldset");
+  submit.disabled=true;fields.disabled=true;
+  let sent=0;
+  try{
+   const assets=await picker.collect(call,draft,"assign",true);
+   const urls=[...new Set(assets.map(a=>a.url))];
+   if(!urls.length||urls.some(url=>!/^https:\/\/t\.me\/c\/3777809561\/[1-9]\d*$/.test(url))){
+    status.textContent="ဖိုင်ရွေးပါ သို့မဟုတ် mmsa_fileserver မှ ဖိုင်ပို့စ်လင့်ခ် ထည့်ပါ။";return;
+   }
+   const title=form.elements.shareTitle.value.trim(),note=form.elements.note.value.trim();
+   for(const url of urls){
+    if(!receipts.has(url))receipts.set(url,crypto.randomUUID());
+    status.textContent="အဖွဲ့ထဲ ပို့နေသည်… "+(sent+1)+" / "+urls.length;
+    await call({action:"share",id:receipts.get(url),title,note,url});sent++;
+   }
+   status.textContent="အဖွဲ့ထဲ ပို့ပြီးပါပြီ။ ဖိုင် "+sent+" ခု";
+   form.reset();picker.clear();draft=crypto.randomUUID();receipts.clear();
+  }catch(e){
+   status.textContent="အတည်ပြုပြီး "+sent+" ဖိုင်။ "+(e.message==="rejected"?"Telegram က ဖိုင်ပို့ခွင့်မပြုပါ။ မူရင်းဖိုင်ပို့စ်နဲ့ bot ရဲ့ ခွင့်ပြုချက်ကို စစ်ပါ။":"ကျန်ဖိုင်များ ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ အဖွဲ့ထဲ စစ်ပြီး ဒီဖောင်ကနေ ပြန်စမ်းပါ။");
+  }finally{fields.disabled=false;submit.disabled=false}
+ };
+}

@@ -83,14 +83,14 @@ export function assetPicker(parent,call,getContext){
    e.status.textContent=err.message==="desktopOffline"?"ကွန်ပျူတာတွင် Start MMSA Upload ကို ဖွင့်ပြီး ပြန်စမ်းပါ။ Local network ခွင့်တောင်းလျှင် Allow နှိပ်ပါ။":err.message==="desktopAccount"?"ကွန်ပျူတာနှင့် Mini App မှာ ချန်နယ်တင်ခွင့်ရှိသော Telegram အကောင့်တူ သုံးပေးပါ။":"ဖိုင်တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။";
   }).finally(()=>{e.input.disabled=false;remove.disabled=false});
  }
- return {clear(){entries.length=0;rows.replaceChildren()},async collect(call,id,purpose){
+ return {clear(){entries.length=0;rows.replaceChildren()},async collect(call,id,purpose,channelLinks=false){
   const assets=[];
   for(const e of entries){
    if(e.link){if(!e.input.value&&!e.name.value)continue;const url=new URL(e.input.value);if(url.protocol!=="https:"||url.username||url.password)throw Error("form");assets.push({name:e.name.value.trim()||url.hostname,kind:e.kind.value,url:url.href});continue}
    const file=e.input.files[0];if(!file)continue;
    if(e.failure)begin(e,file);
    await e.pending;if(!e.asset)throw e.failure||Error("upload");
-   assets.push({...e.asset,kind:e.kind.value});
+   assets.push(channelLinks?{url:e.channelUrl,name:e.asset.name,kind:e.kind.value}:{...e.asset,kind:e.kind.value});
   }
   return assets;
  }};

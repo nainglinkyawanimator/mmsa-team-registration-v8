@@ -1,4 +1,4 @@
-import {initTasks} from "./tasks.js?v=pc-upload-1";
+import {initTasks} from "./tasks.js?v=team-share-1";
 import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=desktop-2";
 const $=id=>document.getElementById(id);
 const app=window.Telegram?.WebApp;
@@ -13,7 +13,7 @@ function option(select,value,label){select.add(new Option(label,value))}
 function paragraph(parent,text,tag="p"){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 async function call(body){
  const control=new AbortController(),timer=setTimeout(()=>control.abort(),body.action==="archive_file"?130000:18000);
- try{const r=await fetch(api,{method:"POST",credentials:"omit",signal:control.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:app.initData,...body})});
+ try{const r=await fetch(body.action==="share"?api.replace("mmsa-work-periods","mmsa-team-share"):api,{method:"POST",credentials:"omit",signal:control.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:app.initData,...body})});
  const data=await r.json();if(!r.ok)throw Error(data.error||"retry");return data}finally{clearTimeout(timer)}
 }
 const taskUI=initTasks(call);
