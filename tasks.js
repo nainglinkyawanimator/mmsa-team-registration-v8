@@ -1,7 +1,7 @@
 import {announce,waiting} from "./feedback.js";
-import {setupShare} from "./share.js?v=download-1";
+import {setupShare} from "./share.js?v=mp4-preview-1";
 import {deadlineControls} from "./deadlines.js?v=feedback-1";
-import {assetPicker,showHistory} from "./task-files.js?v=download-1";
+import {assetPicker,showHistory} from "./task-files.js?v=mp4-preview-1";
 const labels={assigned:"တာဝန်ပေးထား",accepted:"လက်ခံပြီး",in_progress:"လုပ်ဆဲ",blocked:"အကူအညီလိုသည်",submitted:"စစ်ဆေးရန်",revision:"ပြန်ပြင်ရန်",approved:"အတည်ပြုပြီး",cancelled:"ပယ်ဖျက်ပြီး"};
 const actions={assigned:["accepted","blocked"],accepted:["in_progress","blocked"],in_progress:["submitted","blocked"],blocked:["in_progress"],revision:["in_progress","blocked"]};
 const verbs={accepted:"လက်ခံမည်",in_progress:"စလုပ်မည်",blocked:"အကူအညီတောင်းမည်",submitted:"စစ်ဆေးရန် တင်မည်",approved:"အတည်ပြုမည်",revision:"ပြန်ပြင်ခိုင်းမည်"};

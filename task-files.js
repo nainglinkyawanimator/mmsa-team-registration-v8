@@ -87,7 +87,7 @@ export function assetPicker(parent,call,getContext){
    e.status.textContent=err.message==="desktopOffline"?"ကွန်ပျူတာတွင် Start MMSA Upload ကို ဖွင့်ပြီး ပြန်စမ်းပါ။ Local network ခွင့်တောင်းလျှင် Allow နှိပ်ပါ။":err.message==="desktopAccount"?"ကွန်ပျူတာနှင့် Mini App မှာ ချန်နယ်တင်ခွင့်ရှိသော Telegram အကောင့်တူ သုံးပေးပါ။":"ဖိုင်တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။";
    if(err.message==="desktopOffline"){
     const download=document.createElement("a");
-    download.href="https://github.com/nainglinkyawanimator/mmsa-team-registration-v8/releases/download/uploader-v1.0.0/MMSA-Upload-Windows.exe";
+    download.href="https://github.com/nainglinkyawanimator/mmsa-team-registration-v8/releases/download/uploader-v1.1.0/MMSA-Upload-Windows.exe";
     download.target="_blank";download.rel="noopener noreferrer";
     download.textContent="Windows အတွက် Start MMSA Upload ဒေါင်းလုဒ်ယူရန်";
     e.status.append(document.createElement("br"),download);
