@@ -109,12 +109,20 @@ export function showHistory(card,events,call,run){
   summary.textContent=(assigned?"စလုပ်ရန် ပေးထားသောဖိုင်များ":submitted?"တင်ထားသောရလဒ် · Version "+version:e.status==="revision"?"ပြန်ပြင်ရန် မှတ်ချက်":"အတည်ပြုပြီး")+(e.assets?.length?" · တွဲသိမ်းပြီး "+e.assets.length+" ခု":"");
   details.append(summary);card.append(details);
   if(e.note&&!assigned){const p=document.createElement("p");p.textContent=e.note;details.append(p)}
-  (e.assets||[]).forEach((asset,index)=>{const btn=document.createElement("button");btn.type="button";btn.textContent=asset.kind+" · "+asset.name;details.append(btn);btn.onclick=()=>run(async()=>{
+  (e.assets||[]).forEach((asset,index)=>{const btn=document.createElement("button");btn.type="button";const privateFile=assigned && /^https:\/\/t\.me\/c\/3777809561\/[1-9]\d*$/.test(asset.url||"");
+   btn.textContent=(privateFile?"ဘော့တ်ချတ်မှ ဖိုင်ယူရန် · ":"")+asset.kind+" · "+asset.name;details.append(btn);btn.onclick=()=>run(async()=>{
+   if(privateFile){
+    const response=await call({action:"receive_file",event:e.id,index});
+    if(!response.delivered)throw Error("fileUnknown");
+    return "သင့် MMSA bot ချတ်ထဲ ဖိုင်ရောက်ပါပြီ။ ချတ်ထဲက ဖိုင်ပေါ်မှာ ဒေါင်းလုဒ်ကို နှိပ်ပါ။";
+   }
    const url=asset.url||(await call({action:"open_file",event:e.id,index})).url;
    if(new URL(url).protocol!=="https:")throw Error("form");
    const app=window.Telegram?.WebApp;
    if(new URL(url).hostname==="t.me" && app?.openTelegramLink)app.openTelegramLink(url);
    else if(app?.openLink)app.openLink(url);else location.assign(url);
-  })});
+  });
+   if(privateFile&&!details.querySelector("a")){const chat=document.createElement("a");chat.href="https://t.me/MMSA_Team_Manager_Bot?start=staff";chat.textContent="ကျွန်ုပ်၏ ဘော့တ်ချတ်ကို ဖွင့်ရန်";details.append(chat)}
+  });
  }
 }
