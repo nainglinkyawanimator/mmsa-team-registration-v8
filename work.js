@@ -1,5 +1,5 @@
 import {announce,waiting} from "./feedback.js";
-import {initTasks} from "./tasks.js?v=share-status-1";
+import {initTasks} from "./tasks.js?v=archive-eta-1";
 import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=desktop-2";
 const $=id=>document.getElementById(id);
 const app=window.Telegram?.WebApp;
@@ -12,9 +12,22 @@ const clock=d=>new Intl.DateTimeFormat("my-MM",{timeZone:"Asia/Yangon",hour:"num
 let state,mode,id,revision=0,saving=false;
 function option(select,value,label){select.add(new Option(label,value))}
 function paragraph(parent,text,tag="p"){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
-async function call(body){
+async function call(body,onProgress){
  const control=new AbortController(),timer=setTimeout(()=>control.abort(),body.action==="archive_file"?130000:18000);
  try{const r=await fetch(body.action==="share"?api.replace("mmsa-work-periods","mmsa-team-share"):api,{method:"POST",credentials:"omit",signal:control.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:app.initData,...body})});
+ if(onProgress && r.ok && r.headers.get("content-type")?.includes("application/x-ndjson")){
+  const reader=r.body.pipeThrough(new TextDecoderStream()).getReader();let buffer="",result;
+  function parse(line){
+   if(!line.trim())return;
+   const item=JSON.parse(line);
+   if(item.error)throw Error(item.error);
+   if(item.url)result=item;
+   else if(Number.isFinite(item.bytes))onProgress(item.bytes,item.total);
+  }
+  for(;;){const {done,value}=await reader.read();if(done)break;buffer+=value;const lines=buffer.split("\n");buffer=lines.pop();lines.forEach(parse)}
+  parse(buffer);if(!result)throw Error("archiveUnknown");
+  return result;
+ }
  const data=await r.json().catch(()=>null);
  if(!r.ok)throw Error(data?.error||(r.status>=500?"retry":"response"));
  if(!data)throw Error("response");

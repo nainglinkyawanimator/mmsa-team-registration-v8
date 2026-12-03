@@ -1,6 +1,7 @@
 import {announce,waiting} from "./feedback.js";
 const kinds=["Script","Audio","CTA Project","Background","Character","Reference","အခြား"];
 const decimal=new Intl.NumberFormat("my-MM",{maximumFractionDigits:1});
+const endTime=new Intl.DateTimeFormat("my-MM",{hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true,timeZone:"Asia/Yangon"});
 function duration(ms){
  const seconds=Math.max(0,Math.floor(ms/1000));
  return (seconds>=60?decimal.format(Math.floor(seconds/60))+" မိနစ် ":"")+decimal.format(seconds%60)+" စက္ကန့်";
@@ -12,14 +13,13 @@ function uploadClock(size,display){
   const now=performance.now(),elapsed=now-phaseStart;
   const parts=[label];
   if(measured){
-   parts.push(decimal.format(Math.floor(bytes*100/size))+"%",decimal.format(bytes/1e6)+" / "+decimal.format(size/1e6)+" MB");
+   parts.push(decimal.format(Math.floor(bytes*100/size))+"%","ကျန် "+decimal.format((size-bytes)/1e6)+" MB / "+decimal.format(size/1e6)+" MB");
    if(bytes>0&&elapsed>=1500&&now-lastChange<10000){
     const rate=bytes/(elapsed/1000);
-    parts.push(decimal.format(rate/1e6)+" MB/s","ကျန်ချိန် ခန့်မှန်း "+duration(Math.ceil((size-bytes)/rate)*1000));
-   }
+    const remaining=Math.ceil((size-bytes)/rate)*1000;
+    parts.push("နောက်ထပ် "+duration(remaining)+" ခန့်","ပြီးမည့်အချိန် "+endTime.format(Date.now()+remaining)+" ခန့်");
+   }else parts.push("တင်နှုန်း တိုင်းနေသည်…");
   }
-  if(!measured)parts.push("ဒီအဆင့်မှာ စောင့်ပြီး "+duration(elapsed));
-  parts.push("စုစုပေါင်း "+duration(now-start));
   const text=parts.join(" · ");
   if(text!==lastText){lastText=text;display(text)}
  }
@@ -63,7 +63,7 @@ async function desktopUpload(file,context,clock,job,call){
  function parse(line){
   if(!line.trim())return;
   const item=JSON.parse(line);if(item.error)throw Error("upload");
-  if(item.percent===100)clock.stage("Telegram အတည်ပြုချက် စောင့်နေသည်");
+  if(item.percent===100)clock.stage("ကျန် ၀ MB · Telegram ပို့စ်အတည်ပြုချက် စောင့်နေသည်");
   else if(Number.isFinite(item.percent))clock.update(file.size*item.percent/100);
   if(item.url && /^https:\/\/t\.me\/c\/3777809561\/\d+$/.test(item.url))url=item.url;
  }
@@ -110,8 +110,13 @@ export function assetPicker(parent,call,getContext){
      const {path,url}=await call({action:"prepare_file",...context,size:file.size});
      await uploadFile(url,file,clock);e.path=path;e.file=file;e.task=context.id;
     }
-    clock.stage("mmsa_fileserver သို့ ပို့နေသည်");
-    const sent=await call({action:"archive_file",...context,path:e.path,name});
+    clock.stage("mmsa_fileserver သို့ ပို့ရန် ဖိုင်ပြင်ဆင်နေသည်");
+    let transferring=false;
+    const sent=await call({action:"archive_file",...context,path:e.path,name,progress:true},(bytes,total)=>{
+     if(!transferring){clock.stage("mmsa_fileserver သို့ ပို့နေသည်",true);transferring=true}
+     if(total>0&&bytes>=total)clock.stage("ကျန် ၀ MB · Telegram ပို့စ်အတည်ပြုချက် စောင့်နေသည်");
+     else clock.update(bytes);
+    });
     if(!sent.url)throw Error("archiveRejected");e.channelUrl=sent.url;
     e.asset={name,path:e.path,channel:true};
    }
