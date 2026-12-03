@@ -13,7 +13,28 @@ function uploadFile(url,file,status){
   xhr.timeout=600000;xhr.send(file);
  });
 }
-export function assetPicker(parent){
+async function desktopUpload(file,context,status,job,call){
+ status.textContent="ကွန်ပျူတာမှ mmsa_fileserver သို့ ပို့နေသည်…";
+ const {ticket}=await call({action:"desktop_ticket",...context});
+ let response;
+ try{
+  response=await fetch("http://127.0.0.1:18783/file",{method:"POST",credentials:"omit",headers:{
+   "Content-Type":"application/octet-stream","X-MMSA-Ticket":ticket,
+   "X-Filename":encodeURIComponent(file.name),"X-Upload":job
+  },body:file});
+ }catch{throw Error("desktopOffline")}
+ if(!response.ok)throw Error(response.status===403?"desktopAccount":response.status===413?"fileSize":"upload");
+ const stream=response.body.pipeThrough(new TextDecoderStream()).getReader();let buffer="",url="";
+ function parse(line){
+  if(!line.trim())return;
+  const item=JSON.parse(line);if(item.error)throw Error("upload");
+  if(item.percent!==undefined)status.textContent="mmsa_fileserver သို့ ပို့နေသည် — "+item.percent+"%";
+  if(item.url && /^https:\/\/t\.me\/c\/3777809561\/\d+$/.test(item.url))url=item.url;
+ }
+ for(;;){const {value,done}=await stream.read();if(done)break;buffer+=value;const lines=buffer.split("\n");buffer=lines.pop();for(const line of lines)parse(line)}
+ parse(buffer);if(!url)throw Error("archiveUnknown");return url;
+}
+export function assetPicker(parent,call,getContext){
  const box=document.createElement("fieldset"),legend=document.createElement("legend"),rows=document.createElement("div");
  legend.textContent="ပူးတွဲဖိုင်များ";box.append(legend,rows);parent.append(box);
  const entries=[];
@@ -27,38 +48,49 @@ export function assetPicker(parent){
   if(!link){status.textContent="ဖိုင် မရွေးရသေးပါ။";input.onchange=()=>{
    const file=input.files[0];
    if(file&&/\.ctproject$/i.test(file.name))kind.value="CTA Project";
-   status.textContent=file?(file.size>50*1024*1024?"၅၀ MB ကျော်နေပါတယ်။ ဖိုင်လင့်ခ် ထည့်ပေးပါ။":"ဖိုင်ရွေးထားပြီး · "+(file.size/1048576).toFixed(2)+" MB · ဖောင်ပို့သည့်အခါ ဖိုင်တင်ပါမည်။"):"ဖိုင် မရွေးရသေးပါ။";
+   if(file){entry.job=crypto.randomUUID();begin(entry,file)}else status.textContent="ဖိုင် မရွေးရသေးပါ။";
   }}
   const entry={row,kind,input,name,link,status};entries.push(entry);del.type="button";del.textContent="ဖယ်ရှားရန်";
   row.append(kind,input);if(link)row.append(name);else row.append(status);row.append(del);rows.append(row);
   del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove()};if(!link)input.click();
  }
  for(const [label,link] of [["＋ ဖိုင်ထည့်ရန်",false],["＋ ဖိုင်လင့်ခ်ထည့်ရန်",true]]){const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>add(link);box.append(btn)}
+ function begin(e,file){
+  const context=getContext();
+  e.input.disabled=true;
+  const remove=e.row.querySelector("button");remove.disabled=true;
+  e.asset=null;e.failure=null;
+  e.pending=(async()=>{
+   const name=file.name.slice(0,180);
+   if(!file.size)throw Error("fileSize");
+   if(file.size>50*1024*1024){
+    e.channelUrl=await desktopUpload(file,context,e.status,e.job,call);
+    e.asset={name,url:e.channelUrl};
+   }else{
+    if(e.file!==file||e.task!==context.id){
+     e.status.textContent="ဖိုင်တင်နေသည်…";
+     const {path,url}=await call({action:"prepare_file",...context,size:file.size});
+     await uploadFile(url,file,e.status);e.path=path;e.file=file;e.task=context.id;
+    }
+    e.status.textContent="mmsa_fileserver သို့ ပို့နေသည်…";
+    const sent=await call({action:"archive_file",...context,path:e.path,name});
+    if(!sent.url)throw Error("archiveRejected");e.channelUrl=sent.url;
+    e.asset={name,path:e.path,channel:true};
+   }
+   e.status.textContent="✓ mmsa_fileserver တွင် ဖိုင်ရောက်ပြီး · "+e.channelUrl;
+  })().catch(err=>{
+   e.failure=err;
+   e.status.textContent=err.message==="desktopOffline"?"ကွန်ပျူတာတွင် Start MMSA Upload ကို ဖွင့်ပြီး ပြန်စမ်းပါ။ Local network ခွင့်တောင်းလျှင် Allow နှိပ်ပါ။":err.message==="desktopAccount"?"ကွန်ပျူတာနှင့် Mini App မှာ ချန်နယ်တင်ခွင့်ရှိသော Telegram အကောင့်တူ သုံးပေးပါ။":"ဖိုင်တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။";
+  }).finally(()=>{e.input.disabled=false;remove.disabled=false});
+ }
  return {clear(){entries.length=0;rows.replaceChildren()},async collect(call,id,purpose){
   const assets=[];
   for(const e of entries){
    if(e.link){if(!e.input.value&&!e.name.value)continue;const url=new URL(e.input.value);if(url.protocol!=="https:"||url.username||url.password)throw Error("form");assets.push({name:e.name.value.trim()||url.hostname,kind:e.kind.value,url:url.href});continue}
-   const file=e.input.files[0];if(!file)continue;if(file.size>50*1024*1024||!file.size)throw Error("fileSize");
-   if(e.file!==file||e.task!==id){
-    e.status.textContent="ဖိုင်တင်ရန် ပြင်ဆင်နေသည်…";box.disabled=true;
-    try{
-     const {path,url}=await call({action:"prepare_file",id,purpose,size:file.size});
-     await uploadFile(url,file,e.status);
-     e.file=file;e.path=path;e.task=id;e.channelUrl=null;
-    }catch(err){e.status.textContent="ဖိုင်တင်ပြီးကြောင်း အတည်မပြုနိုင်ပါ။ ချိတ်ဆက်မှုစစ်ပြီး ပြန်ပို့ပေးပါ။";throw err}
-    finally{box.disabled=false}
-   }
-   if(!e.channelUrl){
-    box.disabled=true;e.status.textContent="mmsa_fileserver သို့ ပို့နေသည်…";
-    try{
-     const sent=await call({action:"archive_file",id,purpose,path:e.path,name:file.name.slice(0,180)});
-     if(!sent.url)throw Error("archiveRejected");
-     e.channelUrl=sent.url;
-    }catch(error){e.status.textContent="ချန်နယ်ဖိုင်လင့်ခ် မရသေးပါ။ Task မသိမ်းရသေးပါ။";throw error}
-    finally{box.disabled=false}
-   }
-   e.status.textContent="✓ mmsa_fileserver တွင် ဖိုင်ရောက်ပြီး · Task တွင် လင့်ခ်တွဲနေသည်";
-   assets.push({name:file.name.slice(0,180),kind:e.kind.value,path:e.path,channel:true});
+   const file=e.input.files[0];if(!file)continue;
+   if(e.failure)begin(e,file);
+   await e.pending;if(!e.asset)throw e.failure||Error("upload");
+   assets.push({...e.asset,kind:e.kind.value});
   }
   return assets;
  }};
