@@ -15,7 +15,10 @@ function paragraph(parent,text,tag="p"){const e=document.createElement(tag);e.te
 async function call(body){
  const control=new AbortController(),timer=setTimeout(()=>control.abort(),body.action==="archive_file"?130000:18000);
  try{const r=await fetch(body.action==="share"?api.replace("mmsa-work-periods","mmsa-team-share"):api,{method:"POST",credentials:"omit",signal:control.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:app.initData,...body})});
- const data=await r.json();if(!r.ok)throw Error(data.error||"retry");return data}finally{clearTimeout(timer)}
+ const data=await r.json().catch(()=>null);
+ if(!r.ok)throw Error(data?.error||(r.status>=500?"retry":"response"));
+ if(!data)throw Error("response");
+ return data}catch(e){if(e.name==="AbortError")throw Error("timeout");if(e instanceof TypeError)throw Error("network");throw e}finally{clearTimeout(timer)}
 }
 document.addEventListener("invalid",event=>{
  const label=event.target.labels?.[0]?.firstChild?.textContent?.trim()||event.target.getAttribute("aria-label")||"အချက်အလက်";
@@ -116,13 +119,25 @@ async function load(note=""){
  const sequence=++revision;
  const finish=waiting(state?"မှတ်တမ်း ပြန်ဖတ်နေပါတယ်။ ခဏစောင့်ပေးပါ…":"အကောင့်နဲ့ အလုပ်မှတ်တမ်း ဖတ်နေပါတယ်။ ခဏစောင့်ပေးပါ…");
  $("retry").disabled=true;
- try{const data=await call({action:"view",day:$("day").value||undefined,team:$("scope").value==="team"});
+ let received=false;
+ try{
+ const query={action:"view",day:$("day").value||undefined,team:$("scope").value==="team"};
+ let data;
+ try{data=await call(query)}catch(e){
+  if(!["network","timeout","retry"].includes(e.message)||navigator.onLine===false||sequence!==revision)throw e;
+  finish.update("မှတ်တမ်းဖတ်မရသေးလို့ တစ်ကြိမ် ပြန်ချိတ်နေပါတယ်။ ခဏစောင့်ပေးပါ…");
+  await new Promise(resolve=>setTimeout(resolve,750));
+  if(sequence!==revision){finish();return}
+  data=await call(query);
+ }
+ received=true;
  if(sequence!==revision){finish();return}
  state=data;const tasksReady=await taskUI.enable(data.admin,data.today);if(sequence!==revision){finish();return}$("day").value=data.day;$("day").max=data.today;$("scopeWrap").hidden=!data.admin;
  $("live").textContent=data.open?"ဒီအပိုင်း ပြီးပြီ":"အလုပ်ချိန်ပိုင်း စတင်ရန်";
  $("current").textContent=data.open?"လုပ်ဆဲ — "+data.open.project+" · "+clock(data.open.started_at)+" မှ စတင်သည်။":"မြန်မာစံတော်ချိန်ဖြင့် မှတ်တမ်းတင်ပါမည်။";
  $("workspace").hidden=false;$("retry").hidden=tasksReady;$("message").textContent=note;report();finish([note,tasksReady?"အသင့်ဖြစ်ပါပြီ။ လုပ်ဆောင်လိုသည့် ခလုတ်ကို ရွေးပါ။":"တာဝန်စာရင်း ဖတ်မရသေးပါ။ မှတ်တမ်း ပြန်ဖတ်ရန် နှိပ်ပါ။"].filter(Boolean).join(" "),tasksReady?"ready":"error");
- }catch(e){if(sequence===revision){$("message").textContent=errors[e.message]||errors.retry;$("retry").hidden=false;finish([note,$("message").textContent].filter(Boolean).join(" "),"error")}else finish()}finally{if(sequence===revision)$("retry").disabled=false}
+ }catch(e){if(sequence===revision){const reason=navigator.onLine===false?"အင်တာနက်လိုင်း ပြန်ချိတ်ပြီး «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။":received?"မှတ်တမ်း ပြသရာမှာ အခက်အခဲရှိပါတယ်။ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။":({timeout:"ဆာဗာမှ အဖြေစောင့်ချိန် ကျော်သွားပါတယ်။ «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။",network:"အက်ပ်မှ ဆာဗာဆီ ချိတ်မရသေးပါ။ လိုင်းစစ်ပြီး «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။",retry:"ဆာဗာက မှတ်တမ်း ပြန်မပေးနိုင်သေးပါ။ ခဏနေ «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။"})[e.message]||errors[e.message]||"မှတ်တမ်း ဖတ်မရသေးပါ။ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။";
+ $("message").textContent="";$("retry").hidden=false;finish([note,reason].filter(Boolean).join(" "),"error")}else finish()}finally{if(sequence===revision)$("retry").disabled=false}
 }
 $("previous").onchange=()=>{$("workTask").value="";const v=state.recent[$("previous").value];if(!v)return;$("project").value=v.project;$("activity").value=v.activity;for(const f of workFields())$("field-"+f.key).value=v.details[f.key]||"";availability()};
 $("specific").onchange=availability;$("progress").onchange=availability;
