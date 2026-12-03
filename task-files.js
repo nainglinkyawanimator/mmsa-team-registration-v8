@@ -119,6 +119,7 @@ export function assetPicker(parent,call,getContext){
   })().catch(err=>{
    e.failure=err;
    e.status.textContent=err.message==="desktopOffline"?"ကွန်ပျူတာတွင် Start MMSA Upload ကို ဖွင့်ပြီး ပြန်စမ်းပါ။ Local network ခွင့်တောင်းလျှင် Allow နှိပ်ပါ။":err.message==="desktopAccount"?"ကွန်ပျူတာနှင့် Mini App မှာ ချန်နယ်တင်ခွင့်ရှိသော Telegram အကောင့်တူ သုံးပေးပါ။":"ဖိုင်တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။";
+   if(err.message==="archiveUnknown")e.status.textContent="ဖိုင်ကို လက်ခံထားပြီးပါပြီ။ mmsa_fileserver မှ ပို့စ်အတည်ပြုချက် မရသေးပါ။";
    if(err.message==="desktopOffline"){
     const download=document.createElement("a");
     download.href="https://github.com/nainglinkyawanimator/mmsa-team-registration-v8/releases/download/uploader-v1.1.0/MMSA-Upload-Windows.exe";
