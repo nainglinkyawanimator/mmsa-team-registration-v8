@@ -5,12 +5,12 @@
 const launchParams=new URLSearchParams(location.hash.slice(1));
 const startParam=new URLSearchParams(location.search).get("tgWebAppStartParam") ||
   launchParams.get("tgWebAppStartParam") || new URLSearchParams(launchParams.get("tgWebAppData")||"").get("start_param");
-const taskLink=/^task_([0-9a-f-]{36})$/i.exec(startParam||"");
+const taskLink=/^(?:task|due)_([0-9a-f-]{36})$/i.exec(startParam||"");
 if(startParam==="work" || startParam==="work_layout" || taskLink){
   const workUrl=new URL("./work.html",location.href);
   workUrl.search=location.search;
   workUrl.searchParams.set("layout","team-dept-1");
-  if(taskLink)workUrl.searchParams.set("task",taskLink[1]);
+  if(taskLink){workUrl.searchParams.set("task",taskLink[1]);if(startParam.startsWith("due_"))workUrl.searchParams.set("adjust","1")}
   workUrl.hash=location.hash;
   location.replace(workUrl.href);
 }

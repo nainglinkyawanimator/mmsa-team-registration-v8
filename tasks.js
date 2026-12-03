@@ -1,3 +1,4 @@
+import {deadlineControls} from "./deadlines.js";
 import {assetPicker,showHistory} from "./task-files.js";
 const labels={assigned:"တာဝန်ပေးထား",accepted:"လက်ခံပြီး",in_progress:"လုပ်ဆဲ",blocked:"အကူအညီလိုသည်",submitted:"စစ်ဆေးရန်",revision:"ပြန်ပြင်ရန်",approved:"အတည်ပြုပြီး",cancelled:"ပယ်ဖျက်ပြီး"};
 const actions={assigned:["accepted","blocked"],accepted:["in_progress","blocked"],in_progress:["submitted","blocked"],blocked:["in_progress"],revision:["in_progress","blocked"]};
@@ -16,7 +17,7 @@ export function initTasks(call){
   return local.slice(17,19)==="59"?local.slice(0,10):local.slice(0,16).replace("T"," ")+" (မြန်မာစံတော်ချိန်)";
  }
  async function refresh(){data=await call({action:"tasks"});fillPicker();render()}
- async function run(fn){if(busy)return;busy=true;message.textContent="စောင့်ပေးပါ…";try{const result=await fn();message.textContent=result||""}catch(e){message.textContent=({fileSize:"တစ်ဖိုင်ကို ၅၀ MB အထိ တင်နိုင်ပါတယ်။ ဖိုင်ကြီးရင် လင့်ခ်ထည့်ပါ။",upload:"ဖိုင်တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။"}finally{busy=false}}
+ async function run(fn){if(busy)return;busy=true;message.textContent="စောင့်ပေးပါ…";try{const result=await fn();message.textContent=result||""}catch(e){message.textContent=({expired:"တောင်းဆိုထားသည့်အချိန် ကျော်သွားပါပြီ။ မူလအချိန်အတိုင်း ထားမည်ကို ရွေးပြီး အချိန်အသစ် ပြန်တောင်းနိုင်ပါတယ်။",fileSize:"တစ်ဖိုင်ကို ၅၀ MB အထိ တင်နိုင်ပါတယ်။ ဖိုင်ကြီးရင် လင့်ခ်ထည့်ပါ။",upload:"ဖိုင်တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။"}finally{busy=false}}
  function text(box,tag,value){const el=document.createElement(tag);el.textContent=value;box.append(el)}
  function render(){
  const box=$("taskCards");box.replaceChildren();const query=$("taskSearch").value.trim().toLowerCase();
@@ -28,6 +29,7 @@ export function initTasks(call){
  if(t.description)text(card,"p","တင်ပေးရန် — "+t.description);
  if(t.prerequisite)text(card,"p","ရှေ့အလုပ် — "+t.prerequisite+" · "+labels[t.prerequisite_status]);
  if(t.note && t.note!==t.description)text(card,"p",t.note);
+ deadlineControls(card,t,data,body=>run(async()=>{const result=await call(body);await refresh();return feedback(result)}));
  showHistory(card,t.events,call,run);
  const next=t.status==="submitted"&&admin?["approved","revision"]:t.assignee_id===data.self?(actions[t.status]||[]):[];
  let note;
