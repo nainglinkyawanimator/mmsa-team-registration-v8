@@ -1,21 +1,54 @@
 import {announce,waiting} from "./feedback.js";
 const kinds=["Script","Audio","CTA Project","Background","Character","Reference","အခြား"];
-function uploadFile(url,file,status){
+const decimal=new Intl.NumberFormat("my-MM",{maximumFractionDigits:1});
+function duration(ms){
+ const seconds=Math.max(0,Math.floor(ms/1000));
+ return (seconds>=60?decimal.format(Math.floor(seconds/60))+" မိနစ် ":"")+decimal.format(seconds%60)+" စက္ကန့်";
+}
+function uploadClock(size,display){
+ const start=performance.now();
+ let phaseStart=start,label="ဖိုင်တင်ရန် ပြင်ဆင်နေသည်",bytes=0,measured=false,lastChange=start,lastText="";
+ function draw(){
+  const now=performance.now(),elapsed=now-phaseStart;
+  const parts=[label];
+  if(measured){
+   parts.push(decimal.format(Math.floor(bytes*100/size))+"%",decimal.format(bytes/1e6)+" / "+decimal.format(size/1e6)+" MB");
+   if(bytes>0&&elapsed>=1500&&now-lastChange<10000){
+    const rate=bytes/(elapsed/1000);
+    parts.push(decimal.format(rate/1e6)+" MB/s","ကျန်ချိန် ခန့်မှန်း "+duration(Math.ceil((size-bytes)/rate)*1000));
+   }
+  }
+  if(!measured)parts.push("ဒီအဆင့်မှာ စောင့်ပြီး "+duration(elapsed));
+  parts.push("စုစုပေါင်း "+duration(now-start));
+  const text=parts.join(" · ");
+  if(text!==lastText){lastText=text;display(text)}
+ }
+ const timer=setInterval(draw,1000);
+ draw();
+ return {
+  stage(next,track=false){label=next;measured=track;phaseStart=lastChange=performance.now();bytes=0;draw()},
+  update(value){if(measured&&value>bytes){bytes=Math.min(size,value);lastChange=performance.now();draw()}},
+  elapsed(){return duration(performance.now()-start)},
+  stop(){clearInterval(timer)}
+ };
+}
+function uploadFile(url,file,clock){
  return new Promise((resolve,reject)=>{
   const xhr=new XMLHttpRequest();
   xhr.open("PUT",url);xhr.setRequestHeader("Content-Type","application/octet-stream");
+  clock.stage("ဖိုင်တင်နေသည်",true);
   xhr.upload.onprogress=e=>{
    if(!e.lengthComputable)return;
-   const percent=Math.floor(100*e.loaded/e.total);
-   status.textContent=percent<100?"တင်နေသည် — "+percent+"%":"၁၀၀% ပို့ပြီး · ဆာဗာအတည်ပြုချက် စောင့်နေသည်";
+   if(e.loaded>=e.total)clock.stage("ဆာဗာအတည်ပြုချက် စောင့်နေသည်");
+   else clock.update(file.size*e.loaded/e.total);
   };
   xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(Error("upload"));
   xhr.onerror=xhr.onabort=xhr.ontimeout=()=>reject(Error("upload"));
   xhr.timeout=600000;xhr.send(file);
  });
 }
-async function desktopUpload(file,context,status,job,call){
- status.textContent="ကွန်ပျူတာမှ mmsa_fileserver သို့ ပို့နေသည်…";
+async function desktopUpload(file,context,clock,job,call){
+ clock.stage("ကွန်ပျူတာ uploader ချိတ်ဆက်နေသည်");
  const {ticket}=await call({action:"desktop_ticket",...context});
  let response;
  try{
@@ -25,11 +58,13 @@ async function desktopUpload(file,context,status,job,call){
   },body:file});
  }catch{throw Error("desktopOffline")}
  if(!response.ok)throw Error(response.status===403?"desktopAccount":response.status===413?"fileSize":"upload");
+ clock.stage("mmsa_fileserver သို့ ပို့နေသည်",true);
  const stream=response.body.pipeThrough(new TextDecoderStream()).getReader();let buffer="",url="";
  function parse(line){
   if(!line.trim())return;
   const item=JSON.parse(line);if(item.error)throw Error("upload");
-  if(item.percent!==undefined)status.textContent="mmsa_fileserver သို့ ပို့နေသည် — "+item.percent+"%";
+  if(item.percent===100)clock.stage("Telegram အတည်ပြုချက် စောင့်နေသည်");
+  else if(Number.isFinite(item.percent))clock.update(file.size*item.percent/100);
   if(item.url && /^https:\/\/t\.me\/c\/3777809561\/\d+$/.test(item.url))url=item.url;
  }
  for(;;){const {value,done}=await stream.read();if(done)break;buffer+=value;const lines=buffer.split("\n");buffer=lines.pop();for(const line of lines)parse(line)}
@@ -59,8 +94,7 @@ export function assetPicker(parent,call,getContext){
  function begin(e,file){
   const context=getContext();
   const finish=waiting("ဖိုင်တင်နေပါတယ်။ ခဏစောင့်ပေးပါ…");
-  const progress=new MutationObserver(()=>finish.update(e.status.textContent));
-  progress.observe(e.status,{childList:true});
+  const clock=uploadClock(file.size,text=>{e.status.textContent=text;finish.update(text)});
   e.input.disabled=true;
   const remove=e.row.querySelector("button");remove.disabled=true;
   e.asset=null;e.failure=null;
@@ -68,20 +102,20 @@ export function assetPicker(parent,call,getContext){
    const name=file.name.slice(0,180);
    if(!file.size)throw Error("fileSize");
    if(file.size>50*1024*1024){
-    e.channelUrl=await desktopUpload(file,context,e.status,e.job,call);
+    e.channelUrl=await desktopUpload(file,context,clock,e.job,call);
     e.asset={name,url:e.channelUrl};
    }else{
     if(e.file!==file||e.task!==context.id){
-     e.status.textContent="ဖိုင်တင်နေသည်…";
+
      const {path,url}=await call({action:"prepare_file",...context,size:file.size});
-     await uploadFile(url,file,e.status);e.path=path;e.file=file;e.task=context.id;
+     await uploadFile(url,file,clock);e.path=path;e.file=file;e.task=context.id;
     }
-    e.status.textContent="mmsa_fileserver သို့ ပို့နေသည်…";
+    clock.stage("mmsa_fileserver သို့ ပို့နေသည်");
     const sent=await call({action:"archive_file",...context,path:e.path,name});
     if(!sent.url)throw Error("archiveRejected");e.channelUrl=sent.url;
     e.asset={name,path:e.path,channel:true};
    }
-   e.status.textContent="✓ mmsa_fileserver တွင် ဖိုင်ရောက်ပြီး · "+e.channelUrl;
+   e.status.textContent="✓ mmsa_fileserver တွင် ဖိုင်ရောက်ပြီး · စုစုပေါင်း "+clock.elapsed()+" · "+e.channelUrl;
   })().catch(err=>{
    e.failure=err;
    e.status.textContent=err.message==="desktopOffline"?"ကွန်ပျူတာတွင် Start MMSA Upload ကို ဖွင့်ပြီး ပြန်စမ်းပါ။ Local network ခွင့်တောင်းလျှင် Allow နှိပ်ပါ။":err.message==="desktopAccount"?"ကွန်ပျူတာနှင့် Mini App မှာ ချန်နယ်တင်ခွင့်ရှိသော Telegram အကောင့်တူ သုံးပေးပါ။":"ဖိုင်တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။";
@@ -92,7 +126,7 @@ export function assetPicker(parent,call,getContext){
     download.textContent="Windows အတွက် Start MMSA Upload ဒေါင်းလုဒ်ယူရန်";
     e.status.append(document.createElement("br"),download);
    }
-  }).finally(()=>{progress.disconnect();finish(e.failure?e.status.textContent:"ဖိုင်တင်ပြီးပါပြီ။ ဆက်လုပ်နိုင်ပါပြီ။",e.failure?"error":"ready");e.input.disabled=false;remove.disabled=false});
+  }).finally(()=>{clock.stop();finish(e.failure?e.status.textContent:"ဖိုင်တင်ပြီးပါပြီ။ စုစုပေါင်း "+clock.elapsed()+" · ဆက်လုပ်နိုင်ပါပြီ။",e.failure?"error":"ready");e.input.disabled=false;remove.disabled=false});
  }
  return {clear(){entries.length=0;rows.replaceChildren()},async collect(call,id,purpose,channelLinks=false){
   const assets=[];
