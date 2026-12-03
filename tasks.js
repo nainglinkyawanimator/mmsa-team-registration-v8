@@ -10,17 +10,21 @@ export function initTasks(call){
  function available(t){return t.assignee_id===data.self && !["approved","submitted","cancelled"].includes(t.status) && (!t.prerequisite_id||t.prerequisite_status==="approved")}
  function fillPicker(){const old=picker.value;picker.replaceChildren(new Option("မရွေးထားပါ",""));for(const t of data.tasks.filter(available))picker.add(new Option([t.project,t.title].filter(Boolean).join(" · "),t.id));picker.value=old;if(picker.selectedIndex<0)picker.selectedIndex=0}
  picker.onchange=()=>{const t=data.tasks.find(t=>t.id===picker.value);if(t){$("previous").value="";$("project").value=t.project||t.title;$("activity").value=t.title}};
- const date=t=>t.deadline?new Date(Date.parse(t.deadline)+23400000).toISOString().slice(0,10):"";
+ function date(t){
+  if(!t.deadline)return "";
+  const local=new Date(Date.parse(t.deadline)+23400000).toISOString();
+  return local.slice(17,19)==="59"?local.slice(0,10):local.slice(0,16).replace("T"," ")+" (မြန်မာစံတော်ချိန်)";
+ }
  async function refresh(){data=await call({action:"tasks"});fillPicker();render()}
  async function run(fn){if(busy)return;busy=true;message.textContent="စောင့်ပေးပါ…";try{const result=await fn();message.textContent=result||""}catch(e){message.textContent=({fileSize:"တစ်ဖိုင်ကို ၅၀ MB အထိ တင်နိုင်ပါတယ်။ ဖိုင်ကြီးရင် လင့်ခ်ထည့်ပါ။",upload:"ဖိုင်တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။"}finally{busy=false}}
  function text(box,tag,value){const el=document.createElement(tag);el.textContent=value;box.append(el)}
  function render(){
  const box=$("taskCards");box.replaceChildren();const query=$("taskSearch").value.trim().toLowerCase();
- const matched=data.tasks.filter(t=>(scope==="team"||t.assignee_id===data.self)&&[t.person,t.position,t.project,t.title,labels[t.status],date(t),date(t)&&date(t)<today&&!["approved","cancelled"].includes(t.status)?"ရက်ကျော်":""].join(" ").toLowerCase().includes(query));
+ const matched=data.tasks.filter(t=>(scope==="team"||t.assignee_id===data.self)&&[t.person,t.position,t.project,t.title,labels[t.status],date(t),t.deadline&&Date.parse(t.deadline)<Date.now()&&!["approved","cancelled"].includes(t.status)?"ရက်ကျော်":""].join(" ").toLowerCase().includes(query));
  if(!matched.length)text(box,"p","တာဝန် မရှိသေးပါ။");
  for(const t of matched){const card=document.createElement("article");card.className="entry";box.append(card);
  text(card,"h3",[t.project,t.title].filter(Boolean).join(" · "));text(card,"p",[t.person,t.position,labels[t.status],date(t)].filter(Boolean).join(" · "));
- if(date(t)&&date(t)<today&&!["approved","cancelled"].includes(t.status))text(card,"strong","သတ်မှတ်ရက် ကျော်နေပါပြီ");
+ if(t.deadline&&Date.parse(t.deadline)<Date.now()&&!["approved","cancelled"].includes(t.status))text(card,"strong","သတ်မှတ်ချိန် ကျော်နေပါပြီ");
  if(t.description)text(card,"p","တင်ပေးရန် — "+t.description);
  if(t.prerequisite)text(card,"p","ရှေ့အလုပ် — "+t.prerequisite+" · "+labels[t.prerequisite_status]);
  if(t.note && t.note!==t.description)text(card,"p",t.note);
