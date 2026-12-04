@@ -92,17 +92,19 @@ export function assetPicker(parent,call,getContext){
    if(!categoryChosen&&file&&/\.ctproject$/i.test(file.name))kind.value="CTA Project";
    if(file){entry.job=crypto.randomUUID();begin(entry,file)}else status.textContent="ဖိုင် မရွေးရသေးပါ။";
   }}
-  const entry={row,kind,custom,input,name,link,status};entries.push(entry);del.type="button";del.textContent="ဖယ်ရှားရန်";
-  row.append(kind,custom,input);if(link)row.append(name);else row.append(status);row.append(del);rows.append(row);
+  const retry=document.createElement("button");retry.type="button";retry.hidden=true;retry.textContent="ဤဖိုင်ကို ပြန်တင်ရန်";
+  const entry={row,kind,custom,input,name,link,status,retry,del};
+  retry.onclick=()=>{if(entry.failure&&input.files[0])begin(entry,input.files[0])};entries.push(entry);del.type="button";del.textContent="ဖယ်ရှားရန်";
+  row.append(kind,custom,input);if(link)row.append(name);else row.append(status,retry);row.append(del);rows.append(row);
   del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();announce("ပူးတွဲဖိုင်စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};if(!link){announce("တင်မည့်ဖိုင် ရွေးပေးပါ။");input.click()}else{input.focus();announce("မျှဝေမည့် ဖိုင်လင့်ခ် ထည့်ပေးပါ။")}
  }
  for(const [label,link] of [["＋ ဖိုင်ထည့်ရန်",false],["＋ ဖိုင်လင့်ခ်ထည့်ရန်",true]]){const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>add(link);box.append(btn)}
  function begin(e,file){
   const context=getContext();
   const finish=waiting("ဖိုင်တင်နေပါတယ်။ ခဏစောင့်ပေးပါ…");
-  const clock=uploadClock(file.size,text=>{e.status.textContent=text;finish.update(text)});
+  const clock=uploadClock(file.size,text=>{e.status.textContent=file.name+" · "+text;finish.update(e.status.textContent)});
   e.input.disabled=true;
-  const remove=e.row.querySelector("button");remove.disabled=true;
+  const remove=e.del;remove.disabled=true;e.retry.hidden=true;
   e.asset=null;e.failure=null;
   e.pending=(async()=>{
    const name=file.name.slice(0,180);
@@ -138,7 +140,7 @@ export function assetPicker(parent,call,getContext){
     download.textContent="Windows အတွက် Start MMSA Upload ဒေါင်းလုဒ်ယူရန်";
     e.status.append(document.createElement("br"),download);
    }
-  }).finally(()=>{clock.stop();finish(e.failure?e.status.textContent:"ဖိုင်တင်ပြီးပါပြီ။ စုစုပေါင်း "+clock.elapsed()+" · ဆက်လုပ်နိုင်ပါပြီ။",e.failure?"error":"ready");e.input.disabled=false;remove.disabled=false});
+  }).finally(()=>{clock.stop();finish(e.failure?e.status.textContent:"ဖိုင်တင်ပြီးပါပြီ။ စုစုပေါင်း "+clock.elapsed()+" · ဆက်လုပ်နိုင်ပါပြီ။",e.failure?"error":"ready");e.input.disabled=false;remove.disabled=false;e.retry.hidden=!e.failure});
  }
  return {clear(){entries.length=0;rows.replaceChildren()},async collect(call,id,purpose,channelLinks=false){
   const assets=[];
@@ -147,9 +149,8 @@ export function assetPicker(parent,call,getContext){
    const kind=e.kind.value==="custom"?e.custom.value.trim().normalize("NFC"):e.kind.value;
    if(!kind||kind.length>60||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(kind)){e.custom.focus();throw Error("category")}
    if(e.link){const url=new URL(e.input.value);if(url.protocol!=="https:"||url.username||url.password)throw Error("form");assets.push({name:e.name.value.trim()||url.hostname,kind,url:url.href});continue}
-   const file=e.input.files[0];if(!file)continue;
-   if(e.failure)begin(e,file);
-   await e.pending;if(!e.asset)throw e.failure||Error("upload");
+   // Submission only consumes the original upload. Retries require an explicit click.
+   await e.pending;if(!e.asset)throw Error("attachmentIncomplete");
    assets.push(channelLinks?{url:e.channelUrl,name:e.asset.name,kind}:{...e.asset,kind});
   }
   return assets;
