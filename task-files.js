@@ -1,5 +1,5 @@
 import {announce,waiting} from "./feedback.js";
-const kinds=["Script","Audio","CTA Project","Background","Character","Reference","အခြား"];
+const kinds=["Script","Audio","CTA Project","Background","Character","Reference","Raw Animation","အခြား"];
 const decimal=new Intl.NumberFormat("my-MM",{maximumFractionDigits:1});
 const endTime=new Intl.DateTimeFormat("my-MM",{hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true,timeZone:"Asia/Yangon"});
 function duration(ms){
@@ -78,16 +78,22 @@ export function assetPicker(parent,call,getContext){
   if(entries.length>=25){announce("ဖိုင် ၂၅ ခုအထိသာ တွဲနိုင်ပါတယ်။","error");return}
   const row=document.createElement("div"),kind=document.createElement("select"),input=document.createElement("input"),del=document.createElement("button");
   kinds.forEach(k=>kind.add(new Option(k,k)));kind.setAttribute("aria-label","ဖိုင်အမျိုးအစား");
+  const custom=document.createElement("input");
+  custom.placeholder="ဖိုင်အမျိုးအစားအမည်";custom.setAttribute("aria-label",custom.placeholder);
+  custom.maxLength=60;custom.hidden=true;
+  kind.add(new Option("ကိုယ်တိုင်ရေးရန်…","custom"));
+  let categoryChosen=false;
+  kind.onchange=()=>{categoryChosen=true;custom.hidden=kind.value!=="custom";if(!custom.hidden)custom.focus()};
   input.type=link?"url":"file";input.placeholder="https://…";input.setAttribute("aria-label",link?"ဖိုင်လင့်ခ်":"ဖိုင်ရွေးရန်");
   const name=document.createElement("input");name.placeholder="ဖိုင်အမည်";name.maxLength=180;
   const status=document.createElement("p");status.setAttribute("role","status");
   if(!link){status.textContent="ဖိုင် မရွေးရသေးပါ။";input.onchange=()=>{
    const file=input.files[0];
-   if(file&&/\.ctproject$/i.test(file.name))kind.value="CTA Project";
+   if(!categoryChosen&&file&&/\.ctproject$/i.test(file.name))kind.value="CTA Project";
    if(file){entry.job=crypto.randomUUID();begin(entry,file)}else status.textContent="ဖိုင် မရွေးရသေးပါ။";
   }}
-  const entry={row,kind,input,name,link,status};entries.push(entry);del.type="button";del.textContent="ဖယ်ရှားရန်";
-  row.append(kind,input);if(link)row.append(name);else row.append(status);row.append(del);rows.append(row);
+  const entry={row,kind,custom,input,name,link,status};entries.push(entry);del.type="button";del.textContent="ဖယ်ရှားရန်";
+  row.append(kind,custom,input);if(link)row.append(name);else row.append(status);row.append(del);rows.append(row);
   del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();announce("ပူးတွဲဖိုင်စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};if(!link){announce("တင်မည့်ဖိုင် ရွေးပေးပါ။");input.click()}else{input.focus();announce("မျှဝေမည့် ဖိုင်လင့်ခ် ထည့်ပေးပါ။")}
  }
  for(const [label,link] of [["＋ ဖိုင်ထည့်ရန်",false],["＋ ဖိုင်လင့်ခ်ထည့်ရန်",true]]){const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>add(link);box.append(btn)}
@@ -137,11 +143,14 @@ export function assetPicker(parent,call,getContext){
  return {clear(){entries.length=0;rows.replaceChildren()},async collect(call,id,purpose,channelLinks=false){
   const assets=[];
   for(const e of entries){
-   if(e.link){if(!e.input.value&&!e.name.value)continue;const url=new URL(e.input.value);if(url.protocol!=="https:"||url.username||url.password)throw Error("form");assets.push({name:e.name.value.trim()||url.hostname,kind:e.kind.value,url:url.href});continue}
+   if(e.link?!e.input.value&&!e.name.value:!e.input.files.length)continue;
+   const kind=e.kind.value==="custom"?e.custom.value.trim().normalize("NFC"):e.kind.value;
+   if(!kind||kind.length>60||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(kind)){e.custom.focus();throw Error("category")}
+   if(e.link){const url=new URL(e.input.value);if(url.protocol!=="https:"||url.username||url.password)throw Error("form");assets.push({name:e.name.value.trim()||url.hostname,kind,url:url.href});continue}
    const file=e.input.files[0];if(!file)continue;
    if(e.failure)begin(e,file);
    await e.pending;if(!e.asset)throw e.failure||Error("upload");
-   assets.push(channelLinks?{url:e.channelUrl,name:e.asset.name,kind:e.kind.value}:{...e.asset,kind:e.kind.value});
+   assets.push(channelLinks?{url:e.channelUrl,name:e.asset.name,kind}:{...e.asset,kind});
   }
   return assets;
  }};
