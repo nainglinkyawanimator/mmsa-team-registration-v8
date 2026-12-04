@@ -39,7 +39,10 @@ export function initTasks(call){
  $("taskRoleWrap").hidden=scope!=="team";
  const matched=data.tasks.filter(t=>(scope!=="team"||!roleFilter.value||taskRole(t)===roleFilter.value)&&(scope==="team"||t.assignee_id===data.self)&&[t.person,t.position,t.project,t.title,labels[t.status],date(t),t.deadline&&Date.parse(t.deadline)<Date.now()&&!["approved","cancelled"].includes(t.status)?"ရက်ကျော်":""].join(" ").toLowerCase().includes(query));
  if(!matched.length)text(box,"p","တာဝန် မရှိသေးပါ။");
- for(const t of matched){const card=document.createElement("article");card.className="entry";box.append(card);
+ for(const t of matched)box.append(taskCard(t));
+ }
+ function taskCard(t){
+ const card=document.createElement("article");card.className="entry";card.dataset.taskId=t.id;
  text(card,"h3",[t.project,t.title].filter(Boolean).join(" · "));text(card,"p",[t.person,t.position,labels[t.status],date(t)].filter(Boolean).join(" · "));
  if(t.deadline&&Date.parse(t.deadline)<Date.now()&&!["approved","cancelled"].includes(t.status))text(card,"strong","သတ်မှတ်ချိန် ကျော်နေပါပြီ");
  if(t.description)text(card,"p","တင်ပေးရန် — "+t.description);
@@ -54,7 +57,33 @@ export function initTasks(call){
  const operationId=crypto.randomUUID();
  for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";card.append(btn);
  btn.onclick=()=>run(async()=>{const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,note:value,operationId,assets});try{await refresh()}catch{return "သိမ်းပြီးပါပြီ။ တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
- }}
+ return card;
+ }
+ let checking=false;
+ async function syncVisibleAssignments(){
+  if(!loaded||busy||checking||document.hidden||$("taskList").hidden)return;
+  const snapshot=data;
+  const visible=[...$("taskCards").querySelectorAll("article")].filter(card=>snapshot.tasks.some(t=>t.id===card.dataset.taskId&&t.status==="assigned"));
+  if(!visible.length)return;
+  checking=true;
+  try{
+   const latest=await call({action:"tasks"});
+   if(snapshot!==data||busy)return;
+   for(const card of visible){
+    const t=latest.tasks.find(item=>item.id===card.dataset.taskId);
+    if(!card.isConnected||!t||t.status==="assigned")continue;
+    const draft=card.querySelector(":scope > textarea")?.value;
+    if(card.querySelector("form:not([hidden])")||card.contains(document.activeElement)&&document.activeElement.matches("input,textarea,select"))continue;
+    const replacement=taskCard(t);
+    if(draft&&replacement.querySelector(":scope > textarea"))replacement.querySelector(":scope > textarea").value=draft;
+    card.replaceWith(replacement);
+    data.tasks[data.tasks.findIndex(item=>item.id===t.id)]=t;
+   }
+  }catch{/* Retry on the next visible refresh. */}finally{checking=false}
+ }
+ document.addEventListener("visibilitychange",syncVisibleAssignments);
+ window.addEventListener("focus",syncVisibleAssignments);
+ setInterval(syncVisibleAssignments,30000);
  const feedback=r=>r.deliveryFailed?"သိမ်းပြီးပါပြီ။ သီးသန့်စာ ပို့မရသူရှိပါတယ်။ Bot မှာ Start နှိပ်ထားပေးပါ။":"သိမ်းပြီးပါပြီ။";
  function show(which){run(async()=>{scope=which;await refresh();$("taskList").hidden=false;form.hidden=true;return "တာဝန်စာရင်း ဖွင့်ပြီးပါပြီ။"})}
  $("mineTasks").onclick=()=>show("mine");$("teamTasks").onclick=()=>show("team");$("taskSearch").oninput=render;
