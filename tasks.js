@@ -50,6 +50,7 @@ export function initTasks(call){
  function text(box,tag,value){const el=document.createElement(tag);el.textContent=value;box.append(el)}
  function render(){
  const box=$("taskCards");box.replaceChildren();
+ $("workPeriodPanel").hidden=scope==="team";
  $("taskMemberWrap").hidden=$("taskRoleWrap").hidden=scope!=="team";
  const matched=data.tasks.filter(t=>(scope!=="team"||!roleFilter.value||taskRole(t)===roleFilter.value)&&(scope!=="team"||!memberFilter.value||t.assignee_id===memberFilter.value)&&(scope==="team"||t.assignee_id===data.self)&&(!linkedTaskId||t.id===linkedTaskId));
  if(!matched.length)text(box,"p","တာဝန် မရှိသေးပါ။");
