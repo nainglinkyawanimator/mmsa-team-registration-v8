@@ -6,11 +6,11 @@ const launchParams=new URLSearchParams(location.hash.slice(1));
 const startParam=new URLSearchParams(location.search).get("tgWebAppStartParam") ||
   launchParams.get("tgWebAppStartParam") || new URLSearchParams(launchParams.get("tgWebAppData")||"").get("start_param");
 const taskLink=/^(?:task|due)_([0-9a-f-]{36})$/i.exec(startParam||"");
-if(startParam==="team_members" || startParam==="work" || startParam==="work_layout" || taskLink){
-  const workUrl=new URL("./team-members.html",location.href);
+if(startParam==="team_review" || startParam==="team_members" || startParam==="work" || startParam==="work_layout" || taskLink){
+  const workUrl=new URL(startParam==="team_review" || startParam==="team_members" || taskLink ? "./team-overview.html" : "./work.html",location.href);
   workUrl.search=location.search;
-  if(startParam==="team_members")workUrl.searchParams.set("view","team");
-  workUrl.searchParams.set("layout","member-picker-2");
+  if(startParam==="team_members" || startParam==="team_review")workUrl.searchParams.set("view","team");
+  workUrl.searchParams.set("layout","review-layout-1");
   if(taskLink){workUrl.searchParams.set("task",taskLink[1]);if(startParam.startsWith("due_"))workUrl.searchParams.set("adjust","1")}
   workUrl.hash=location.hash;
   location.replace(workUrl.href);
