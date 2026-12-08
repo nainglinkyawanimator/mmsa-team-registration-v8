@@ -66,12 +66,14 @@ export function initTasks(call){
  deadlineControls(card,t,data,body=>run(async()=>{const result=await call(body);try{await refresh()}catch{return "သိမ်းပြီးပါပြီ။ တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)}));
  showHistory(card,t.events,call,run);
  const next=t.status==="submitted"&&admin?["approved","revision"]:t.assignee_id===data.self?(actions[t.status]||[]):[];
+ const supplement=t.status==="submitted"&&t.assignee_id===data.self;
+ if(supplement)next.push("submitted");
  let note;
  if(next.some(s=>["blocked","submitted","revision"].includes(s))){note=document.createElement("textarea");note.placeholder="အခက်အခဲ၊ တင်ပေးသောရလဒ် / ဖိုင်လင့်ခ်၊ သို့မဟုတ် ပြင်ရမည့်အချက်";note.maxLength=800;card.append(note)}
  const resultFiles=next.includes("submitted")?assetPicker(card,call,()=>({id:t.id,purpose:"submit"})):null;
  const operationId=crypto.randomUUID();
- for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";card.append(btn);
- btn.onclick=()=>run(async()=>{const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,note:value,operationId,assets});try{await refresh()}catch{return "သိမ်းပြီးပါပြီ။ တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
+ for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=supplement&&status==="submitted"?"ဖိုင်ထပ်တင်မည်":verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";card.append(btn);
+ btn.onclick=()=>run(async()=>{const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(supplement&&status==="submitted"&&!assets.length)return "ထပ်တင်မည့်ဖိုင်ကို အရင်ရွေးပါ။";if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,note:value,operationId,assets,attachToSubmission:supplement&&status==="submitted"});try{await refresh()}catch{return "သိမ်းပြီးပါပြီ။ တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
  return card;
  }
  let checking=false;
