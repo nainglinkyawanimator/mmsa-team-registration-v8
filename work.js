@@ -1,10 +1,10 @@
 import {announce,waiting} from "./feedback.js";
-import {initTasks} from "./tasks.js?v=supplement-files-1";
-import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=desktop-2";
+import {initTasks} from "./tasks.js?v=english-terms-1";
+import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=english-terms-1";
 const $=id=>document.getElementById(id);
 const app=window.Telegram?.WebApp;
 const api="https://cbkzfskoymwmcnekkcgl.supabase.co/functions/v1/mmsa-work-periods";
-const errors={telegram:"ဘော့တ်ချတ်မှ အလုပ်မှတ်တမ်းကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။",member:"အဖွဲ့ဝင်စာရင်းသွင်းပြီး အကောင့်အသုံးပြုခွင့်ရရှိရန် လိုပါသည်။",denied:"ဤစာရင်းကြည့်ခွင့် မရှိပါ။",form:"လိုအပ်သော အကွက်များနှင့် ရက်စွဲကို ပြန်စစ်ပါ။",overlap:"အချိန်ပိုင်းနှစ်ခု ထပ်နေပါသည်။ စချိန်နှင့် ဆုံးချိန် ပြန်စစ်ပါ။",times:"ဆုံးချိန်သည် စချိန်ထက် နောက်ကျရပါမည်။",retry:"ချိတ်ဆက်၍ မရသေးပါ။ ပြန်ကြိုးစားပါ။",missing:"မှတ်တမ်းကို ပြန်ဖတ်ပေးပါ။"};
+const errors={telegram:"bot chat မှ အလုပ်မှတ်တမ်းကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။",member:"အဖွဲ့ဝင်စာရင်းသွင်းပြီး အကောင့်အသုံးပြုခွင့်ရရှိရန် လိုပါသည်။",denied:"ဤစာရင်းကြည့်ခွင့် မရှိပါ။",form:"လိုအပ်သော အကွက်များနှင့် ရက်စွဲကို ပြန်စစ်ပါ။",overlap:"အချိန်ပိုင်းနှစ်ခု ထပ်နေပါသည်။ စချိန်နှင့် ဆုံးချိန် ပြန်စစ်ပါ။",times:"ဆုံးချိန်သည် စချိန်ထက် နောက်ကျရပါမည်။",retry:"ချိတ်ဆက်၍ မရသေးပါ။ ပြန်ကြိုးစားပါ။",missing:"မှတ်တမ်းကို ပြန်ဖတ်ပေးပါ။"};
 const number=n=>new Intl.NumberFormat("my-MM").format(n);
 const local=d=>new Date(+new Date(d)+23400000).toISOString().slice(0,16);
 const duration=s=>number(Math.floor(s/60))+" မိနစ် "+number(s%60)+" စက္ကန့်";
@@ -149,13 +149,13 @@ async function load(note=""){
  $("live").textContent=data.open?"ဒီအပိုင်း ပြီးပြီ":"အလုပ်ချိန်ပိုင်း စတင်ရန်";
  $("current").textContent=data.open?"လုပ်ဆဲ — "+data.open.project+" · "+clock(data.open.started_at)+" မှ စတင်သည်။":"မြန်မာစံတော်ချိန်ဖြင့် မှတ်တမ်းတင်ပါမည်။";
  $("workspace").hidden=false;$("retry").hidden=tasksReady;$("message").textContent=note;report();finish([note,tasksReady?"အသင့်ဖြစ်ပါပြီ။ လုပ်ဆောင်လိုသည့် ခလုတ်ကို ရွေးပါ။":"တာဝန်စာရင်း ဖတ်မရသေးပါ။ မှတ်တမ်း ပြန်ဖတ်ရန် နှိပ်ပါ။"].filter(Boolean).join(" "),tasksReady?"ready":"error");
- }catch(e){if(sequence===revision){const reason=navigator.onLine===false?"အင်တာနက်လိုင်း ပြန်ချိတ်ပြီး «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။":received?"မှတ်တမ်း ပြသရာမှာ အခက်အခဲရှိပါတယ်။ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။":({timeout:"ဆာဗာမှ အဖြေစောင့်ချိန် ကျော်သွားပါတယ်။ «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။",network:"အက်ပ်မှ ဆာဗာဆီ ချိတ်မရသေးပါ။ လိုင်းစစ်ပြီး «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။",retry:"ဆာဗာက မှတ်တမ်း ပြန်မပေးနိုင်သေးပါ။ ခဏနေ «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။"})[e.message]||errors[e.message]||"မှတ်တမ်း ဖတ်မရသေးပါ။ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။";
+ }catch(e){if(sequence===revision){const reason=navigator.onLine===false?"အင်တာနက်လိုင်း ပြန်ချိတ်ပြီး «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။":received?"မှတ်တမ်း ပြသရာမှာ အခက်အခဲရှိပါတယ်။ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။":({timeout:"server မှ အဖြေစောင့်ချိန် ကျော်သွားပါတယ်။ «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။",network:"app မှ server ဆီ ချိတ်မရသေးပါ။ လိုင်းစစ်ပြီး «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။",retry:"server က မှတ်တမ်း ပြန်မပေးနိုင်သေးပါ။ ခဏနေ «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။"})[e.message]||errors[e.message]||"မှတ်တမ်း ဖတ်မရသေးပါ။ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။";
  $("message").textContent="";$("retry").hidden=false;finish([note,reason].filter(Boolean).join(" "),"error")}else finish()}finally{if(sequence===revision)$("retry").disabled=false}
 }
 $("previous").onchange=()=>{$("workTask").value="";const v=state.recent[$("previous").value];if(!v)return;$("project").value=v.project;$("activity").value=v.activity;for(const f of workFields())$("field-"+f.key).value=v.details[f.key]||"";availability()};
 $("specific").onchange=availability;$("progress").onchange=availability;
 for(const [k,v] of Object.entries(progressLabels))option($("progress"),k,v);
-$("live").onclick=()=>{if(!saving)edit(state.open?"finish":"start")};$("manual").onclick=()=>{if(!saving)edit("manual")};$("cancel").onclick=()=>{$("editor").hidden=true;announce("ဖောင် ပိတ်ပြီးပါပြီ။")};
+$("live").onclick=()=>{if(!saving)edit(state.open?"finish":"start")};$("manual").onclick=()=>{if(!saving)edit("manual")};$("cancel").onclick=()=>{$("editor").hidden=true;announce("form ပိတ်ပြီးပါပြီ။")};
 $("scope").onchange=$("day").onchange=()=>{if(!saving){$("editor").hidden=true;load()}};
 $("retry").onclick=()=>load();
 $("editor").onsubmit=async e=>{
@@ -191,4 +191,4 @@ if(app?.initData){
    app.onEvent("fullscreenChanged",()=>{updateScreen();announce("မျက်နှာပြင်အရွယ် ပြောင်းပြီးပါပြီ။")});app.onEvent("fullscreenFailed",unavailable);
  }
  load();
-}else{$("launch").hidden=false;announce("Telegram မှာ ဖွင့်ရန် အောက်က လင့်ခ်ကို နှိပ်ပါ။")}
+}else{$("launch").hidden=false;announce("Telegram မှာ ဖွင့်ရန် အောက်က link ကို နှိပ်ပါ။")}
