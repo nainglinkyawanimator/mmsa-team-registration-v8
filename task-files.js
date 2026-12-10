@@ -72,7 +72,7 @@ async function desktopUpload(file,context,clock,job,call){
 }
 export function assetPicker(parent,call,getContext){
  const box=document.createElement("fieldset"),legend=document.createElement("legend"),rows=document.createElement("div");
- legend.textContent="ပူးတွဲ file များ";box.append(legend,rows);parent.append(box);
+ legend.textContent="Attachments";box.append(legend,rows);parent.append(box);
  const entries=[];
  function add(link){
   if(entries.length>=25){announce("file ၂၅ ခုအထိသာ တွဲနိုင်ပါတယ်။","error");return}
@@ -92,13 +92,13 @@ export function assetPicker(parent,call,getContext){
    if(!categoryChosen&&file&&/\.ctproject$/i.test(file.name))kind.value="CTA Project";
    if(file){entry.job=crypto.randomUUID();begin(entry,file)}else status.textContent="file မရွေးရသေးပါ။";
   }}
-  const retry=document.createElement("button");retry.type="button";retry.hidden=true;retry.textContent="ဤ file ကို ပြန်တင်ရန်";
+  const retry=document.createElement("button");retry.type="button";retry.hidden=true;retry.textContent="Retry Upload";
   const entry={row,kind,custom,input,name,link,status,retry,del};
-  retry.onclick=()=>{if(entry.failure&&input.files[0])begin(entry,input.files[0])};entries.push(entry);del.type="button";del.textContent="ဖယ်ရှားရန်";
+  retry.onclick=()=>{if(entry.failure&&input.files[0])begin(entry,input.files[0])};entries.push(entry);del.type="button";del.textContent="Remove";
   row.append(kind,custom,input);if(link)row.append(name);else row.append(status,retry);row.append(del);rows.append(row);
   del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();announce("ပူးတွဲ file စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};if(!link){announce("တင်မည့် file ရွေးပေးပါ။");input.click()}else{input.focus();announce("မျှဝေမည့် file link ထည့်ပေးပါ။")}
  }
- for(const [label,link] of [["＋ file ထည့်ရန်",false],["＋ file link ထည့်ရန်",true]]){const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>add(link);box.append(btn)}
+ for(const [label,link] of [["＋ Add File",false],["＋ Add File Link",true]]){const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>add(link);box.append(btn)}
  function begin(e,file){
   const context=getContext();
   const finish=waiting("file တင်နေပါတယ်။ ခဏစောင့်ပေးပါ…");
@@ -163,11 +163,11 @@ export function showHistory(card,events,call,run){
   if(submitted)version++;
   if(assigned&&!e.assets?.length)continue;
   const details=document.createElement("details"),summary=document.createElement("summary");
-  summary.textContent=(assigned?"စလုပ်ရန် ပေးထားသော file များ":submitted?"တင်ထားသောရလဒ် · Version "+version:e.status==="revision"?"ပြန်ပြင်ရန် မှတ်ချက်":"အတည်ပြုပြီး")+(e.assets?.length?" · တွဲသိမ်းပြီး "+e.assets.length+" ခု":"");
+  summary.textContent=(assigned?"Task Files":submitted?"Submission · Version "+version:e.status==="revision"?"Revision Notes":"Approved")+(e.assets?.length?" · "+e.assets.length+" attached":"");
   details.append(summary);card.append(details);
   if(e.note&&!assigned){const p=document.createElement("p");p.textContent=e.note;details.append(p)}
   (e.assets||[]).forEach((asset,index)=>{const btn=document.createElement("button");btn.type="button";const privateFile=assigned && /^https:\/\/t\.me\/c\/3777809561\/[1-9]\d*$/.test(asset.url||"");
-   btn.textContent=(privateFile?"bot chat မှ file ယူရန် · ":"")+asset.kind+" · "+asset.name;details.append(btn);btn.onclick=()=>run(async()=>{
+   btn.textContent=(privateFile?"Download via Bot Chat · ":"")+asset.kind+" · "+asset.name;details.append(btn);btn.onclick=()=>run(async()=>{
    if(privateFile){
     const response=await call({action:"receive_file",event:e.id,index});
     if(!response.delivered)throw Error("fileUnknown");
@@ -179,7 +179,7 @@ export function showHistory(card,events,call,run){
    if(new URL(url).hostname==="t.me" && app?.openTelegramLink)app.openTelegramLink(url);
    else if(app?.openLink)app.openLink(url);else location.assign(url);
   });
-   if(privateFile&&!details.querySelector("a")){const chat=document.createElement("a");chat.href="https://t.me/MMSA_Team_Manager_Bot?start=staff";chat.textContent="ကျွန်ုပ်၏ bot chat ကို ဖွင့်ရန်";details.append(chat)}
+   if(privateFile&&!details.querySelector("a")){const chat=document.createElement("a");chat.href="https://t.me/MMSA_Team_Manager_Bot?start=staff";chat.textContent="Open Bot Chat";details.append(chat)}
   });
  }
 }

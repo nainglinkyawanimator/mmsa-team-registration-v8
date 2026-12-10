@@ -1,6 +1,6 @@
 import {announce,waiting} from "./feedback.js";
-import {initTasks} from "./tasks.js?v=english-terms-1";
-import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=english-terms-1";
+import {initTasks} from "./tasks.js?v=task-labels-en-2";
+import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=task-labels-en-2";
 const $=id=>document.getElementById(id);
 const app=window.Telegram?.WebApp;
 const api="https://cbkzfskoymwmcnekkcgl.supabase.co/functions/v1/mmsa-work-periods";
@@ -148,7 +148,7 @@ async function load(note=""){
  state=data;const tasksReady=await taskUI.enable(data.admin,data.today);if(sequence!==revision){finish();return}$("day").value=data.day;$("day").max=data.today;$("scopeWrap").hidden=!data.admin;
  $("live").textContent=data.open?"ဒီအပိုင်း ပြီးပြီ":"အလုပ်ချိန်ပိုင်း စတင်ရန်";
  $("current").textContent=data.open?"လုပ်ဆဲ — "+data.open.project+" · "+clock(data.open.started_at)+" မှ စတင်သည်။":"မြန်မာစံတော်ချိန်ဖြင့် မှတ်တမ်းတင်ပါမည်။";
- $("workspace").hidden=false;$("retry").hidden=tasksReady;$("message").textContent=note;report();finish([note,tasksReady?"အသင့်ဖြစ်ပါပြီ။ လုပ်ဆောင်လိုသည့် ခလုတ်ကို ရွေးပါ။":"တာဝန်စာရင်း ဖတ်မရသေးပါ။ မှတ်တမ်း ပြန်ဖတ်ရန် နှိပ်ပါ။"].filter(Boolean).join(" "),tasksReady?"ready":"error");
+ $("workspace").hidden=false;$("retry").hidden=tasksReady;$("message").textContent=note;report();finish([note,tasksReady?"Ready. Choose an action.":"တာဝန်စာရင်း ဖတ်မရသေးပါ။ မှတ်တမ်း ပြန်ဖတ်ရန် နှိပ်ပါ။"].filter(Boolean).join(" "),tasksReady?"ready":"error");
  }catch(e){if(sequence===revision){const reason=navigator.onLine===false?"အင်တာနက်လိုင်း ပြန်ချိတ်ပြီး «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။":received?"မှတ်တမ်း ပြသရာမှာ အခက်အခဲရှိပါတယ်။ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။":({timeout:"server မှ အဖြေစောင့်ချိန် ကျော်သွားပါတယ်။ «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။",network:"app မှ server ဆီ ချိတ်မရသေးပါ။ လိုင်းစစ်ပြီး «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။",retry:"server က မှတ်တမ်း ပြန်မပေးနိုင်သေးပါ။ ခဏနေ «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။"})[e.message]||errors[e.message]||"မှတ်တမ်း ဖတ်မရသေးပါ။ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။";
  $("message").textContent="";$("retry").hidden=false;finish([note,reason].filter(Boolean).join(" "),"error")}else finish()}finally{if(sequence===revision)$("retry").disabled=false}
 }
