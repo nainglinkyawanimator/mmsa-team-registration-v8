@@ -1,7 +1,7 @@
 import {announce,waiting} from "./feedback.js?v=workflow-en-3";
 import {setupShare} from "./share.js?v=workflow-en-3";
 import {deadlineControls} from "./deadlines.js?v=workflow-en-3";
-import {assetPicker,showHistory} from "./task-files.js?v=workflow-en-3";
+import {assetPicker,showHistory} from "./task-files.js?v=file-required-1";
 const labels={assigned:"Assigned",accepted:"Accepted",in_progress:"In Progress",blocked:"Blocked",submitted:"Pending Review",revision:"Changes Requested",approved:"Approved",cancelled:"Cancelled"};
 const actions={assigned:["accepted","blocked"],accepted:["in_progress","blocked"],in_progress:["submitted","blocked"],blocked:["in_progress"],revision:["in_progress","blocked"]};
 const verbs={accepted:"Accept",in_progress:"Start Task",blocked:"Request Help",submitted:"Submit for Review",approved:"Approve",revision:"Request Changes"};
@@ -130,7 +130,7 @@ export function initTasks(call){
  async function refresh(){data=await call({action:"tasks"});fillRoleFilter();fillMemberFilter();fillPicker();render()}
  async function run(fn){if(busy)return;busy=true;const panel=$("taskPanel");panel.inert=true;
  const label=document.activeElement?.closest("button")?.textContent;
- const finish=waiting((label?label+" · ":"")+"Processing…");message.textContent="Please wait…";try{const result=await fn();message.textContent=result||"Done.";finish(message.textContent)}catch(e){message.textContent=({attachmentIncomplete:"file တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ file အောက်က အခြေအနေကို စစ်ပါ။ ပြန်တင်လိုမှ «Retry Upload» ကို နှိပ်ပါ။",category:"file အမျိုးအစားအမည်ကို စာလုံး ၆၀ အတွင်း ဖြည့်ပေးပါ။",startBot:"bot chat ကို ဖွင့်ပြီး Start နှိပ်ပါ။ ပြီးရင် file ယူရန် ပြန်နှိပ်ပါ။",copyFailed:"မူရင်း file ကို ပို့မရပါ။ တာဝန်ပေးသူထံ file ပြန်စစ်ခိုင်းပါ။",fileUnknown:"ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ bot chat ထဲ အရင်စစ်ပါ။",fileWait:"ခဏစောင့်ပြီးမှ file ယူရန် ပြန်နှိပ်ပါ။",desktopOffline:"ကွန်ပျူတာမှ Start MMSA Upload ကို ဖွင့်ပေးပါ။",desktopAccount:"ကွန်ပျူတာ Telegram အကောင့်နှင့် အသုံးပြုခွင့် ပြန်စစ်ပေးပါ။",archiveUnknown:"Telegram ဆီ ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ channel ထဲတွင် file ရောက်ပါက စာ link ကို ကူးတွဲပေးပါ။",archiveBusy:"channel သို့ file ပို့နေပါသည်။ ခဏနေ ပြန်စမ်းပေးပါ။",archiveRejected:"channel သို့ file ပို့မရသေးပါ။ ပြန်ကြိုးစားပေးပါ။",pastDue:"နောက်ဆုံးတင်ရမည့် ရက်နှင့်အချိန်ကို ယခုအချိန်ထက် နောက်ကျအောင် ရွေးပေးပါ။",telegram:"Telegram ချိတ်ဆက်ချိန် ကုန်သွားပါပြီ။ ဖြည့်ထားသည့်စာကို ကူးထားပြီး Bot မှ form ပြန်ဖွင့်ပါ။",expired:"တောင်းဆိုထားသည့်အချိန် ကျော်သွားပါပြီ။ မူလအချိန်အတိုင်း ထားမည်ကို ရွေးပြီး အချိန်အသစ် ပြန်တောင်းနိုင်ပါတယ်။",fileSize:"တစ် file ကို ၅၀ MB အထိ တင်နိုင်ပါတယ်။ file ကြီးရင် link ထည့်ပါ။",upload:"file တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။";finish(message.textContent,"error")}finally{panel.inert=false;busy=false}}
+ const finish=waiting((label?label+" · ":"")+"Processing…");message.textContent="Please wait…";try{const result=await fn();message.textContent=result||"Done.";finish(message.textContent)}catch(e){message.textContent=({fileRequired:"Attach a project file or HTTPS link first.",attachmentIncomplete:"file တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ file အောက်က အခြေအနေကို စစ်ပါ။ ပြန်တင်လိုမှ «Retry Upload» ကို နှိပ်ပါ။",category:"file အမျိုးအစားအမည်ကို စာလုံး ၆၀ အတွင်း ဖြည့်ပေးပါ။",startBot:"bot chat ကို ဖွင့်ပြီး Start နှိပ်ပါ။ ပြီးရင် file ယူရန် ပြန်နှိပ်ပါ။",copyFailed:"မူရင်း file ကို ပို့မရပါ။ တာဝန်ပေးသူထံ file ပြန်စစ်ခိုင်းပါ။",fileUnknown:"ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ bot chat ထဲ အရင်စစ်ပါ။",fileWait:"ခဏစောင့်ပြီးမှ file ယူရန် ပြန်နှိပ်ပါ။",desktopOffline:"ကွန်ပျူတာမှ Start MMSA Upload ကို ဖွင့်ပေးပါ။",desktopAccount:"ကွန်ပျူတာ Telegram အကောင့်နှင့် အသုံးပြုခွင့် ပြန်စစ်ပေးပါ။",archiveUnknown:"Telegram ဆီ ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ channel ထဲတွင် file ရောက်ပါက စာ link ကို ကူးတွဲပေးပါ။",archiveBusy:"channel သို့ file ပို့နေပါသည်။ ခဏနေ ပြန်စမ်းပေးပါ။",archiveRejected:"channel သို့ file ပို့မရသေးပါ။ ပြန်ကြိုးစားပေးပါ။",pastDue:"နောက်ဆုံးတင်ရမည့် ရက်နှင့်အချိန်ကို ယခုအချိန်ထက် နောက်ကျအောင် ရွေးပေးပါ။",telegram:"Telegram ချိတ်ဆက်ချိန် ကုန်သွားပါပြီ။ ဖြည့်ထားသည့်စာကို ကူးထားပြီး Bot မှ form ပြန်ဖွင့်ပါ။",expired:"တောင်းဆိုထားသည့်အချိန် ကျော်သွားပါပြီ။ မူလအချိန်အတိုင်း ထားမည်ကို ရွေးပြီး အချိန်အသစ် ပြန်တောင်းနိုင်ပါတယ်။",fileSize:"တစ် file ကို ၅၀ MB အထိ တင်နိုင်ပါတယ်။ file ကြီးရင် link ထည့်ပါ။",upload:"file တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။";finish(message.textContent,"error")}finally{panel.inert=false;busy=false}}
  function text(box,tag,value){const el=document.createElement(tag);el.textContent=value;box.append(el)}
  function render(){
  const box=$("taskCards");box.replaceChildren();
@@ -293,6 +293,22 @@ export function initTasks(call){
  }
  $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;fillPositions();f.deadline.min=today;form.hidden=false;$("taskList").hidden=true;return "Ready to assign a task."});
  const submit=form.querySelector('button[type="submit"]');
+ const requirement=document.createElement("p");
+ requirement.id="fileRequirement";
+ requirement.setAttribute("role","status");
+ submit.setAttribute("aria-describedby",requirement.id);
+ submit.before(requirement);
+ form.querySelector("legend").textContent="Project Files (required)";
+ let assigning=false;
+ function checkFiles(){
+  const ready=assignedFiles.ready();
+  submit.disabled=assigning||!ready;
+  requirement.textContent=ready?"":"Add File နဲ့ Upload ပြီးအောင် စောင့်ပါ သို့မဟုတ် Add File Link မှာ HTTPS Link ထည့်ပါ။ မသုံးတဲ့ အကွက်ကို Remove နှိပ်ပါ။";
+  requirement.hidden=ready;
+  return ready;
+ }
+ form.addEventListener("attachmentschange",checkFiles);
+ checkFiles();
  const notice=document.createElement("p");
  notice.setAttribute("role","status");
  submit.before(notice);
@@ -300,6 +316,7 @@ export function initTasks(call){
  form.onsubmit=async e=>{
   e.preventDefault();
   if(busy){notice.textContent="လုပ်ဆောင်နေပါတယ်။ ခဏစောင့်ပေးပါ။";return}
+  if(!checkFiles()){announce(requirement.textContent,"error");return}
   const invalid=Array.from(form.elements).filter(el=>el.willValidate&&!el.validity.valid);
   if(invalid.length){
    const names=invalid.map(el=>el.labels?.[0]?.firstChild?.textContent?.trim()||el.getAttribute("aria-label")||"file link");
@@ -307,12 +324,13 @@ export function initTasks(call){
    message.textContent=notice.textContent;announce(notice.textContent,"error");invalid[0].focus();invalid[0].reportValidity();return;
   }
   const fields=Object.fromEntries(new FormData(form));
-  submit.disabled=true;
+  assigning=true;submit.disabled=true;
   try{
    await run(async()=>{
     submit.textContent="Please wait…";notice.textContent="Verifying attachments…";
     if(Date.parse(fields.deadline+"T"+fields.deadlineTime+":00+06:30")<=Date.now())throw Error("pastDue");
     const assets=await assignedFiles.collect(call,requestId,"assign");
+    if(!assets.length)throw Error("fileRequired");
     notice.textContent="Saving task…";
     const r=await call({action:"assign",id:requestId,assets,...fields});
     requestId=crypto.randomUUID();assignedFiles.clear();form.reset();form.hidden=true;scope="team";$("taskList").hidden=false;
@@ -321,7 +339,7 @@ export function initTasks(call){
    });
    if(form.hidden){notice.textContent="";message.scrollIntoView({block:"center"})}
    else{notice.textContent=message.textContent;notice.scrollIntoView({block:"center"})}
-  }finally{submit.disabled=false;submit.textContent="Assign Task"}
+  }finally{assigning=false;checkFiles();submit.textContent="Assign Task"}
  };
  return {fillPicker,async enable(isAdmin,day){admin=isAdmin;today=day;$("mineTasks").hidden=admin;$("openShare").hidden=$("teamTasks").hidden=$("assignTask").hidden=!admin;if(!loaded){loaded=true;await refresh().then(()=>{const params=new URLSearchParams(location.search);
  if(params.get("view")==="team"&&admin){

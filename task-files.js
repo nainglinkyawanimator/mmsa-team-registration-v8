@@ -74,6 +74,18 @@ export function assetPicker(parent,call,getContext){
  const box=document.createElement("fieldset"),legend=document.createElement("legend"),rows=document.createElement("div");
  legend.textContent="Attachments";box.append(legend,rows);parent.append(box);
  const entries=[];
+ function ready(){
+  return entries.length>0 && entries.every(e=>{
+   if(!e.link)return !!e.input.files.length && !!e.asset && !e.input.disabled;
+   try{
+    const url=new URL(e.input.value);
+    return url.protocol==="https:" && !url.username && !url.password;
+   }catch{return false}
+  });
+ }
+ function changed(){box.dispatchEvent(new Event("attachmentschange",{bubbles:true}))}
+ box.addEventListener("input",changed);
+ box.addEventListener("change",changed);
  function add(link){
   if(entries.length>=25){announce("file ၂၅ ခုအထိသာ တွဲနိုင်ပါတယ်။","error");return}
   const row=document.createElement("div"),kind=document.createElement("select"),input=document.createElement("input"),del=document.createElement("button");
@@ -95,8 +107,8 @@ export function assetPicker(parent,call,getContext){
   const retry=document.createElement("button");retry.type="button";retry.hidden=true;retry.textContent="Retry Upload";
   const entry={row,kind,custom,input,name,link,status,retry,del};
   retry.onclick=()=>{if(entry.failure&&input.files[0])begin(entry,input.files[0])};entries.push(entry);del.type="button";del.textContent="Remove";
-  row.append(kind,custom,input);if(link)row.append(name);else row.append(status,retry);row.append(del);rows.append(row);
-  del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();announce("ပူးတွဲ file စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};if(!link){announce("တင်မည့် file ရွေးပေးပါ။");input.click()}else{input.focus();announce("မျှဝေမည့် file link ထည့်ပေးပါ။")}
+  row.append(kind,custom,input);if(link)row.append(name);else row.append(status,retry);row.append(del);rows.append(row);changed();
+  del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();changed();announce("ပူးတွဲ file စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};if(!link){announce("တင်မည့် file ရွေးပေးပါ။");input.click()}else{input.focus();announce("မျှဝေမည့် file link ထည့်ပေးပါ။")}
  }
  for(const [label,link] of [["＋ Add File",false],["＋ Add File Link",true]]){const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>add(link);box.append(btn)}
  function begin(e,file){
@@ -105,7 +117,7 @@ export function assetPicker(parent,call,getContext){
   const clock=uploadClock(file.size,text=>{e.status.textContent=file.name+" · "+text;finish.update(e.status.textContent)});
   e.input.disabled=true;
   const remove=e.del;remove.disabled=true;e.retry.hidden=true;
-  e.asset=null;e.failure=null;
+  e.asset=null;e.failure=null;changed();
   e.pending=(async()=>{
    const name=file.name.slice(0,180);
    if(!file.size)throw Error("fileSize");
@@ -140,9 +152,9 @@ export function assetPicker(parent,call,getContext){
     download.textContent="Download MMSA Upload for Windows";
     e.status.append(document.createElement("br"),download);
    }
-  }).finally(()=>{clock.stop();finish(e.failure?e.status.textContent:"file တင်ပြီးပါပြီ။ စုစုပေါင်း "+clock.elapsed()+" · ဆက်လုပ်နိုင်ပါပြီ။",e.failure?"error":"ready");e.input.disabled=false;remove.disabled=false;e.retry.hidden=!e.failure});
+  }).finally(()=>{clock.stop();finish(e.failure?e.status.textContent:"file တင်ပြီးပါပြီ။ စုစုပေါင်း "+clock.elapsed()+" · ဆက်လုပ်နိုင်ပါပြီ။",e.failure?"error":"ready");e.input.disabled=false;remove.disabled=false;e.retry.hidden=!e.failure;changed()});
  }
- return {clear(){entries.length=0;rows.replaceChildren()},async collect(call,id,purpose,channelLinks=false){
+ return {ready,clear(){entries.length=0;rows.replaceChildren();changed()},async collect(call,id,purpose,channelLinks=false){
   const assets=[];
   for(const e of entries){
    if(e.link?!e.input.value&&!e.name.value:!e.input.files.length)continue;
