@@ -6,10 +6,73 @@ const labels={assigned:"Assigned",accepted:"Accepted",in_progress:"In Progress",
 const actions={assigned:["accepted","blocked"],accepted:["in_progress","blocked"],in_progress:["submitted","blocked"],blocked:["in_progress"],revision:["in_progress","blocked"]};
 const verbs={accepted:"Accept",in_progress:"Start Task",blocked:"Request Help",submitted:"Submit for Review",approved:"Approve",revision:"Request Changes"};
 const $=id=>document.getElementById(id);
+function setupHistory(form, field, getTasks) {
+ const input=form.elements.namedItem(field);
+ input.autocomplete="off";
+ const panel=document.createElement("div");
+ panel.className="taskHistory";
+ panel.hidden=true;
+ panel.id="history-"+field;
+ input.setAttribute("aria-controls",panel.id);
+ const heading=document.createElement("strong");
+ heading.textContent=field==="title"?"Task Name History":"Deliverable History";
+ const list=document.createElement("div");
+ panel.append(heading,list);
+ input.closest("label").after(panel);
+ const close=()=>{panel.hidden=true};
+ function show(){
+  const query=input.value.trim().toLowerCase();
+  const seen=new Set();
+  list.replaceChildren();
+  for(const task of getTasks()){
+   const value=task[field]?.trim();
+   if(!value || value.length>input.maxLength)continue;
+   const key=value.toLowerCase();
+   if(seen.has(key)||!key.includes(query))continue;
+   seen.add(key);
+   const choice=document.createElement("button");
+   choice.type="button";
+   choice.textContent=value;
+   choice.onclick=()=>{
+    input.value=value;
+    input.focus({preventScroll:true});
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+    close();
+   };
+   list.append(choice);
+  }
+  panel.hidden=!seen.size;
+  list.scrollTop=0;
+ }
+ input.addEventListener("focus",show);
+ input.addEventListener("click",show);
+ input.addEventListener("input",show);
+ input.addEventListener("keydown",e=>{
+  if(e.isComposing||panel.hidden)return;
+  if(e.key==="Escape")close();
+  if(e.key==="ArrowDown"&&!e.shiftKey&&!e.altKey&&input.selectionEnd===input.value.length){
+   e.preventDefault();list.firstElementChild?.focus();
+  }
+ });
+ panel.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){input.focus();close()}
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+   e.preventDefault();
+   (e.key==="ArrowDown"?e.target.nextElementSibling:e.target.previousElementSibling||input)?.focus();
+  }
+ });
+ document.addEventListener("focusin",e=>{if(e.target!==input&&!panel.contains(e.target))close()});
+ document.addEventListener("click",e=>{if(e.target!==input&&!panel.contains(e.target))close()});
+ form.addEventListener("reset",close);
+}
+
 export function initTasks(call){
  let data={tasks:[],people:[]},admin=false,today="",scope="mine",busy=false,requestId=crypto.randomUUID(),loaded=false;
  setupShare(call);
  const form=$("taskForm"),message=$("taskMessage"),picker=$("workTask");
+ const ownHistory=()=>data.tasks.filter(t=>data.self && t.assigned_by===data.self)
+  .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
+ for(const field of ["title","description"])setupHistory(form,field,ownHistory);
  const assignedFiles=assetPicker(form,call,()=>({id:requestId,purpose:"assign"}));form.insertBefore(form.lastElementChild,form.querySelector('button[type="submit"]'));
  function available(t){return t.assignee_id===data.self && !["approved","submitted","cancelled"].includes(t.status) && (!t.prerequisite_id||t.prerequisite_status==="approved")}
  function fillPicker(){const old=picker.value;picker.replaceChildren(new Option("None",""));for(const t of data.tasks.filter(available))picker.add(new Option([t.project,t.title].filter(Boolean).join(" · "),t.id));picker.value=old;if(picker.selectedIndex<0)picker.selectedIndex=0}
