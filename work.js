@@ -1,6 +1,6 @@
 const choiceLabels={"အသစ်ဖန်တီးခြင်း": "New Animation", "ဆက်လုပ်ခြင်း": "Continue", "ပြန်ပြင်ခြင်း": "Revision", "အတို": "Short", "အရှည်": "Long", "အသစ်တည်းဖြတ်ခြင်း": "New Edit", "ဇာတ်ကောင်ပုံ": "Character", "နောက်ခံပုံ": "Background", "အသုံးအဆောင်ပုံ": "Prop", "အခြား": "Other", "ပုံကြမ်းဆွဲခြင်း": "Sketch", "မျဉ်းသတ်ခြင်း": "Line Art", "အရောင်ခြယ်ခြင်း": "Coloring"};
 import {announce,waiting} from "./feedback.js?v=workflow-en-3";
-import {initTasks} from "./tasks.js?v=assign-2";
+import {initTasks} from "./tasks.js?v=compact-1";
 import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=workflow-en-3";
 const $=id=>document.getElementById(id);
 const app=window.Telegram?.WebApp;
@@ -185,7 +185,11 @@ if(app?.initData){
  $("launch").hidden=true;app.ready();app.expand();
  if(app.isVersionAtLeast?.("8.0") && typeof app.requestFullscreen==="function"){
    const screen=$("screen");
-   function updateScreen(){screen.textContent=app.isFullscreen?"Exit Full Screen":"Full Screen"}
+   function updateScreen(){
+     screen.title=app.isFullscreen?"Exit Full Screen":"Full Screen";
+     screen.setAttribute("aria-label",screen.title);
+     screen.setAttribute("aria-pressed",String(!!app.isFullscreen));
+   }
    function unavailable(){announce("မျက်နှာပြင်အပြည့် ဖွင့်၍မရပါ။","error");screen.hidden=true;$("message").textContent="ဤဝင်းဒိုးတွင် မျက်နှာပြင်အပြည့် ဖွင့်၍မရပါ။"}
    screen.hidden=false;updateScreen();
    screen.onclick=()=>{try{if(app.isFullscreen)app.exitFullscreen();else app.requestFullscreen()}catch{unavailable()}};

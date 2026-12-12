@@ -13,7 +13,11 @@ main:has(#taskForm:not([hidden])) #workPeriodPanel { display:none }
 main:has(#taskForm:not([hidden])) #workspace { grid-template-columns:minmax(0,1fr) }
 main,form,fieldset,#planning,#ending { min-width:0 }
 main { padding-top:max(clamp(10px,2.5vw,28px),calc(var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px))) }
-#screen { margin-top:8px; width:auto; padding-inline:16px }
+header .workTitle { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.workTitle h1, header #message:empty { margin:0 }
+#screen { flex:none; width:40px; height:40px; min-height:40px; padding:9px; display:grid; place-items:center }
+#screen[aria-pressed="true"] .expand, #screen[aria-pressed="false"] .shrink { display:none }
+@media(min-width:700px){ #taskPanel > .row:has(#teamTasks:not([hidden])) { grid-template-columns:repeat(3,minmax(0,1fr)) } }
 h1,h2,h3,p { margin:0 0 8px; overflow-wrap:anywhere }
 h1 { font-size:clamp(21px,3vw,28px) } h2 { font-size:19px } h3 { font-size:17px }
 label { display:block; margin-top:12px; min-width:0 }
@@ -48,7 +52,12 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 .taskHistory div { max-height:min(28vh,210px); overflow:auto; overscroll-behavior:contain }
 .taskHistory button { display:block; text-align:left; color:inherit; background:transparent; border-radius:4px; border-top:1px solid #889c9444; white-space:pre-wrap; overflow-wrap:anywhere; min-height:42px; padding:6px }
 .taskHistory button:is(:hover,:focus-visible) { background:var(--tg-theme-bg-color,#fff); outline:2px solid var(--tg-theme-button-color,#15674f); outline-offset:-2px }
-</style></head><body><main><p id="appStatus" role="status" aria-live="polite" aria-atomic="true" data-state="busy">Opening app…</p><header><p>MMSA Team Management</p><h1>Daily Work Log</h1><p id="message"></p><a id="launch" hidden href="https://t.me/MMSA_Team_Manager_Bot?startapp=work">Open in Telegram</a><button id="retry" hidden>Refresh</button><button id="screen" type="button" hidden>Full Screen</button></header>
+</style></head><body><main><p id="appStatus" role="status" aria-live="polite" aria-atomic="true" data-state="busy">Opening app…</p><header><p>MMSA Team Management</p><div class="workTitle"><h1>Daily Work Log</h1>
+<button id="screen" type="button" hidden aria-label="Full Screen" aria-pressed="false">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path class="expand" d="M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5"/>
+<path class="shrink" d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/>
+</svg></button></div><p id="message"></p><a id="launch" hidden href="https://t.me/MMSA_Team_Manager_Bot?startapp=work">Open in Telegram</a><button id="retry" hidden>Refresh</button></header>
 <section id="taskPanel" hidden><h2>Tasks</h2>
 <div class="row"><button type="button" id="mineTasks">My Tasks</button><button type="button" id="teamTasks" hidden>Team Tasks</button><button type="button" id="assignTask" hidden>Assign Task</button><button type="button" id="openShare" hidden>Share Files with Team</button></div>
 <p id="taskMessage" role="status"></p>
@@ -71,4 +80,4 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <div id="production"><label>New Footage Completed</label><div class="row"><label>Minutes<input id="minutes" type="number" min="0" step="1" value="0"></label><label>Seconds<input id="seconds" type="number" min="0" max="59" step="1" value="0"></label></div></div>
 <div id="finalDuration"><label>Final Video Duration</label><div class="row"><label>Minutes<input id="fm" type="number" min="0" step="1"></label><label>Seconds<input id="fs" type="number" min="0" max="59" step="1"></label></div></div></div>
 <div class="row"><button id="save" type="submit">Save</button><button id="cancel" type="button">Close</button></div></fieldset></form></section>
-<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=assign-2"></script></body></html>
+<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=compact-1"></script></body></html>

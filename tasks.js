@@ -220,7 +220,7 @@ export function initTasks(call){
    else{notice.textContent=message.textContent;notice.scrollIntoView({block:"center"})}
   }finally{submit.disabled=false;submit.textContent="Assign Task"}
  };
- return {fillPicker,async enable(isAdmin,day){admin=isAdmin;today=day;$("openShare").hidden=$("teamTasks").hidden=$("assignTask").hidden=!admin;if(!loaded){loaded=true;await refresh().then(()=>{const params=new URLSearchParams(location.search);
+ return {fillPicker,async enable(isAdmin,day){admin=isAdmin;today=day;$("mineTasks").hidden=admin;$("openShare").hidden=$("teamTasks").hidden=$("assignTask").hidden=!admin;if(!loaded){loaded=true;await refresh().then(()=>{const params=new URLSearchParams(location.search);
  if(params.get("view")==="team"&&admin){
   scope="team";render();$("taskList").hidden=false;
   requestAnimationFrame(()=>$("taskList").scrollIntoView({block:"start"}));
