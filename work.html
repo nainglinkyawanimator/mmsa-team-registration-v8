@@ -74,6 +74,8 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <form id="taskForm" hidden><label>Project<input required name="project" maxlength="160"></label>
 <label>Task Name<input required name="title" maxlength="300"></label>
 <label>Deliverable<textarea required name="description" maxlength="600"></textarea></label>
+<label>Note (optional)<textarea name="assignmentNote" maxlength="800" aria-describedby="noteVisibility" placeholder="Special instructions or details"></textarea></label>
+<small id="noteVisibility">Group နဲ့ တာဝန်ခံရဲ့ Private Chat မှာ ဒီ Note ကို မြင်ရပါမယ်။</small>
 <label>Assignee Role<select id="assigneePosition" required></select></label>
 <label>Assignee<select name="person" required></select></label><label>Due Date<input name="deadline" type="date" required></label><label>Due Time (Myanmar Time)<input name="deadlineTime" type="time" step="60" required></label>
 <button type="submit">Assign Task</button></form>
@@ -95,4 +97,4 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <div id="production"><label>New Footage Completed</label><div class="row"><label>Minutes<input id="minutes" type="number" min="0" step="1" value="0"></label><label>Seconds<input id="seconds" type="number" min="0" max="59" step="1" value="0"></label></div></div>
 <div id="finalDuration"><label>Final Video Duration</label><div class="row"><label>Minutes<input id="fm" type="number" min="0" step="1"></label><label>Seconds<input id="fs" type="number" min="0" max="59" step="1"></label></div></div></div>
 <div class="row"><button id="save" type="submit">Save</button><button id="cancel" type="button">Close</button></div></fieldset></form></section>
-<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=file-required-1"></script></body></html>
+<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=assignment-note-1"></script></body></html>

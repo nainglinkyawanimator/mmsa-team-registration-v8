@@ -6,6 +6,11 @@ const labels={assigned:"Assigned",accepted:"Accepted",in_progress:"In Progress",
 const actions={assigned:["accepted","blocked"],accepted:["in_progress","blocked"],in_progress:["submitted","blocked"],blocked:["in_progress"],revision:["in_progress","blocked"]};
 const verbs={accepted:"Accept",in_progress:"Start Task",blocked:"Request Help",submitted:"Submit for Review",approved:"Approve",revision:"Request Changes"};
 const $=id=>document.getElementById(id);
+function assignmentNote(task){
+ // Older assignments copied the deliverable into the assignment event.
+ const value=task.events?.find(event=>event.status==="assigned")?.note;
+ return value && value!==task.description ? value : "";
+}
 function setupHistory(form, field, getTasks) {
  const input=form.elements.namedItem(field);
  input.autocomplete="off";
@@ -15,7 +20,7 @@ function setupHistory(form, field, getTasks) {
  panel.id="history-"+field;
  input.setAttribute("aria-controls",panel.id);
  const heading=document.createElement("strong");
- heading.textContent=field==="title"?"Task Name History":"Deliverable History";
+ heading.textContent=field==="title"?"Task Name History":field==="assignmentNote"?"Note History":"Deliverable History";
  const list=document.createElement("div");
  panel.append(heading,list);
  input.closest("label").after(panel);
@@ -25,7 +30,7 @@ function setupHistory(form, field, getTasks) {
   const seen=new Set();
   list.replaceChildren();
   for(const task of getTasks()){
-   const value=task[field]?.trim();
+   const value=(field==="assignmentNote"?assignmentNote(task):task[field])?.trim();
    if(!value || value.length>input.maxLength)continue;
    const key=value.toLowerCase();
    if(seen.has(key)||!key.includes(query))continue;
@@ -72,7 +77,7 @@ export function initTasks(call){
  const form=$("taskForm"),message=$("taskMessage"),picker=$("workTask");
  const ownHistory=()=>data.tasks.filter(t=>data.self && t.assigned_by===data.self)
   .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
- for(const field of ["title","description"])setupHistory(form,field,ownHistory);
+ for(const field of ["title","description","assignmentNote"])setupHistory(form,field,ownHistory);
  const assignedFiles=assetPicker(form,call,()=>({id:requestId,purpose:"assign"}));form.insertBefore(form.lastElementChild,form.querySelector('button[type="submit"]'));
  function available(t){return t.assignee_id===data.self && !["approved","submitted","cancelled"].includes(t.status) && (!t.prerequisite_id||t.prerequisite_status==="approved")}
  function fillPicker(){const old=picker.value;picker.replaceChildren(new Option("None",""));for(const t of data.tasks.filter(available))picker.add(new Option([t.project,t.title].filter(Boolean).join(" · "),t.id));picker.value=old;if(picker.selectedIndex<0)picker.selectedIndex=0}
@@ -172,9 +177,16 @@ export function initTasks(call){
  if(names.length)text(card,"p",(names.length===1?"Project File — ":"Project Files — ")+names.join(", "));
  else if(sources.length)text(card,"p","Project File — Name unavailable");
  if(t.description)text(card,"p","Deliverable — "+t.description);
+ const instructions=assignmentNote(t);
+ if(instructions){
+  const line=document.createElement("p");
+  line.style.whiteSpace="pre-wrap";
+  line.textContent="Note — "+instructions;
+  card.append(line);
+ }
  if(t.prerequisite)text(card,"p","Prerequisite — "+t.prerequisite+" · "+labels[t.prerequisite_status]);
  if(t.status==="cancelled"&&t.note)text(card,"p","Cancellation Reason — "+t.note);
- else if(t.note && t.note!==t.description)text(card,"p",t.note);
+ else if(t.note && t.note!==t.description && t.note!==instructions)text(card,"p",t.note);
  deadlineControls(card,t,data,body=>run(async()=>{const result=await call(body);try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)}));
  showHistory(card,t.events,call,run);
  const next=t.status==="submitted"&&admin?["approved","revision"]:t.assignee_id===data.self?(actions[t.status]||[]):[];
