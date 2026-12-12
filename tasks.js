@@ -165,6 +165,12 @@ export function initTasks(call){
  text(card,"h3",[t.project,t.title].filter(Boolean).join(" · "));text(card,"p",[t.person,t.position,labels[t.status],date(t)&&"Due "+date(t)].filter(Boolean).join(" · "));
  if(scope==="team"&&t.created_at)text(card,"small","Assigned "+assignedDay(t));
  if(t.deadline&&Date.parse(t.deadline)<Date.now()&&!["approved","cancelled"].includes(t.status))text(card,"strong","Overdue");
+ const sources=(t.events||[]).filter(e=>e.status==="assigned").flatMap(e=>e.assets||[]);
+ const names=sources.filter(a=>{
+  try{return a.name&&(!a.url||a.name!==new URL(a.url).hostname)}catch{return !!a.name}
+ }).map(a=>a.name);
+ if(names.length)text(card,"p",(names.length===1?"Project File — ":"Project Files — ")+names.join(", "));
+ else if(sources.length)text(card,"p","Project File — Name unavailable");
  if(t.description)text(card,"p","Deliverable — "+t.description);
  if(t.prerequisite)text(card,"p","Prerequisite — "+t.prerequisite+" · "+labels[t.prerequisite_status]);
  if(t.status==="cancelled"&&t.note)text(card,"p","Cancellation Reason — "+t.note);
