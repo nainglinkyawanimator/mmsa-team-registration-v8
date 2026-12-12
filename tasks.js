@@ -180,6 +180,34 @@ export function initTasks(call){
  const operationId=crypto.randomUUID();
  for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=supplement&&status==="submitted"?"Add to Submission":verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";card.append(btn);
  btn.onclick=()=>run(async()=>{const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(supplement&&status==="submitted"&&!assets.length)return "ထပ်တင်မည့် file ကို အရင်ရွေးပါ။";if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,note:value,operationId,assets,attachToSubmission:supplement&&status==="submitted"});try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
+ if(admin&&["accepted","in_progress","submitted","revision"].includes(t.status)){
+  const open=document.createElement("button");
+  open.type="button";open.className="manualApprove";open.textContent="Manual Approve";
+  const approvalId=crypto.randomUUID();
+  open.onclick=()=>{
+   const dialog=document.createElement("dialog");
+   dialog.className="manualDialog";
+   dialog.setAttribute("aria-label","Manual Approval");
+   dialog.innerHTML='<h3>Approve this task?</h3><p></p><p></p><p>App ထဲမှာ File မတင်ထားလည်း အလုပ်ပြီးဆုံးကြောင်း အတည်ပြုပါမယ်။ Group နဲ့ သက်ဆိုင်သူရဲ့ Private Chat ကို အသိပေးပါမယ်။</p><div class="row"><button type="button" autofocus>Go Back</button><button type="button">Confirm Approve</button></div>';
+   const [title,member]=dialog.querySelectorAll("p");
+   title.textContent=[t.project,t.title].filter(Boolean).join(" · ");
+   member.textContent=[t.person,t.position,labels[t.status]].filter(Boolean).join(" · ");
+   const [back,confirm]=dialog.querySelectorAll("button");
+   back.onclick=()=>dialog.close();
+   dialog.onclose=()=>dialog.remove();
+   confirm.onclick=()=>{
+    confirm.disabled=true;dialog.close();
+    run(async()=>{
+     const result=await call({action:"transition",id:t.id,previous:t.status,next:"approved",manualApprove:true,confirmApprove:true,operationId:approvalId});
+     const saved=result.deliveryFailed?"Approved. Private notification failed.":"Task approved manually.";
+     try{await refresh()}catch{return saved+" Refresh the task list."}
+     return saved;
+    });
+   };
+   document.body.append(dialog);dialog.showModal();
+  };
+  card.append(open);
+ }
  if(admin&&["assigned","accepted","in_progress","blocked","submitted","revision"].includes(t.status)){
   const open=document.createElement("button");
   open.type="button";open.className="cancelAction";open.textContent="Cancel Task";
