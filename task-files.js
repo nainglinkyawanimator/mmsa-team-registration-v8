@@ -1,6 +1,6 @@
 import {announce,waiting} from "./feedback.js?v=workflow-en-3";
 const decimal=new Intl.NumberFormat("my-MM",{maximumFractionDigits:1});
-const endTime=new Intl.DateTimeFormat("my-MM",{hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true,timeZone:"Asia/Yangon"});
+const endTime=new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true,timeZone:"Asia/Yangon"});
 function duration(ms){
  const seconds=Math.max(0,Math.floor(ms/1000));
  return (seconds>=60?decimal.format(Math.floor(seconds/60))+" min ":"")+decimal.format(seconds%60)+" sec";

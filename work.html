@@ -67,6 +67,10 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 #assignFinish { margin-top:10px }
 #assignNext { margin-top:8px; background:#147454; color:white }
 #nextHelp { display:block; margin-top:6px; line-height:1.6 }
+.timeGroup { margin-top:12px; min-width:0 }
+.timeParts { display:grid; grid-template-columns:1fr 1fr 1.35fr; gap:6px }
+.timeParts select { padding-inline:5px }
+@media(max-width:760px){ #manualTimes { grid-template-columns:minmax(0,1fr) } }
 </style></head><body><main><p id="appStatus" role="status" aria-live="polite" aria-atomic="true" data-state="busy">Opening app…</p><header><p>MMSA Team Management</p><div class="workTitle"><h1>Daily Work Log</h1>
 <button id="screen" type="button" hidden aria-label="Full Screen" aria-pressed="false">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -108,4 +112,4 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <div id="production"><label>New Footage Completed</label><div class="row"><label>Minutes<input id="minutes" type="number" min="0" step="1" value="0"></label><label>Seconds<input id="seconds" type="number" min="0" max="59" step="1" value="0"></label></div></div>
 <div id="finalDuration"><label>Final Video Duration</label><div class="row"><label>Minutes<input id="fm" type="number" min="0" step="1"></label><label>Seconds<input id="fs" type="number" min="0" max="59" step="1"></label></div></div></div>
 <div class="row"><button id="save" type="submit">Save</button><button id="cancel" type="button">Close</button></div></fieldset></form></section>
-<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=files-first-1"></script></body></html>
+<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=ampm-1"></script></body></html>

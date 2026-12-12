@@ -1,7 +1,8 @@
+import {timePicker,localStamp} from "./time12.js?v=1";
 import {announce,waiting} from "./feedback.js?v=workflow-en-3";
-import {setupShare} from "./share.js?v=simple-files-1";
-import {deadlineControls} from "./deadlines.js?v=workflow-en-3";
-import {assetPicker,showHistory} from "./task-files.js?v=simple-files-1";
+import {setupShare} from "./share.js?v=ampm-1";
+import {deadlineControls} from "./deadlines.js?v=ampm-1";
+import {assetPicker,showHistory} from "./task-files.js?v=ampm-1";
 const labels={assigned:"Assigned",accepted:"Accepted",in_progress:"In Progress",blocked:"Blocked",submitted:"Pending Review",revision:"Changes Requested",approved:"Approved",cancelled:"Cancelled"};
 const actions={assigned:["accepted","blocked"],accepted:["in_progress","blocked"],in_progress:["submitted","blocked"],blocked:["in_progress"],revision:["in_progress","blocked"]};
 const verbs={accepted:"Accept",in_progress:"Start Task",blocked:"Request Help",submitted:"Submit for Review",approved:"Approve",revision:"Request Changes"};
@@ -75,6 +76,7 @@ export function initTasks(call){
  let data={tasks:[],people:[]},admin=false,today="",scope="mine",busy=false,requestId=crypto.randomUUID(),loaded=false;
  setupShare(call);
  const form=$("taskForm"),message=$("taskMessage"),picker=$("workTask");
+ timePicker(form.elements.deadlineTime);
  const ownHistory=()=>data.tasks.filter(t=>data.self && t.assigned_by===data.self)
   .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
  for(const field of ["title","description","assignmentNote"])setupHistory(form,field,ownHistory);
@@ -95,7 +97,7 @@ export function initTasks(call){
  function date(t){
   if(!t.deadline)return "";
   const local=new Date(Date.parse(t.deadline)+23400000).toISOString();
-  return local.slice(17,19)==="59"?local.slice(0,10):local.slice(0,16).replace("T"," ")+" (Myanmar Time)";
+  return local.slice(17,19)==="59"?local.slice(0,10):localStamp(local)+" (Myanmar Time)";
  }
  const roleFilter=$("taskRole"),memberFilter=$("taskMember");
  const taskRole=t=>t.position?.trim()||"Unspecified Role";

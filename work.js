@@ -1,15 +1,17 @@
+import {timePicker} from "./time12.js?v=1";
 const choiceLabels={"အသစ်ဖန်တီးခြင်း": "New Animation", "ဆက်လုပ်ခြင်း": "Continue", "ပြန်ပြင်ခြင်း": "Revision", "အတို": "Short", "အရှည်": "Long", "အသစ်တည်းဖြတ်ခြင်း": "New Edit", "ဇာတ်ကောင်ပုံ": "Character", "နောက်ခံပုံ": "Background", "အသုံးအဆောင်ပုံ": "Prop", "အခြား": "Other", "ပုံကြမ်းဆွဲခြင်း": "Sketch", "မျဉ်းသတ်ခြင်း": "Line Art", "အရောင်ခြယ်ခြင်း": "Coloring"};
 import {announce,waiting} from "./feedback.js?v=workflow-en-3";
-import {initTasks} from "./tasks.js?v=files-first-1";
+import {initTasks} from "./tasks.js?v=ampm-1";
 import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=workflow-en-3";
 const $=id=>document.getElementById(id);
+const beginPicker=timePicker($("begin")),endPicker=timePicker($("end"));
 const app=window.Telegram?.WebApp;
 const api="https://cbkzfskoymwmcnekkcgl.supabase.co/functions/v1/mmsa-work-periods";
 const errors={telegram:"bot chat မှ အလုပ်မှတ်တမ်းကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။",member:"အဖွဲ့ဝင်စာရင်းသွင်းပြီး အကောင့်အသုံးပြုခွင့်ရရှိရန် လိုပါသည်။",denied:"ဤစာရင်းကြည့်ခွင့် မရှိပါ။",form:"လိုအပ်သော အကွက်များနှင့် ရက်စွဲကို ပြန်စစ်ပါ။",overlap:"အချိန်ပိုင်းနှစ်ခု ထပ်နေပါသည်။ စချိန်နှင့် ဆုံးချိန် ပြန်စစ်ပါ။",times:"ဆုံးချိန်သည် စချိန်ထက် နောက်ကျရပါမည်။",retry:"ချိတ်ဆက်၍ မရသေးပါ။ ပြန်ကြိုးစားပါ။",missing:"မှတ်တမ်းကို ပြန်ဖတ်ပေးပါ။"};
 const number=n=>new Intl.NumberFormat("my-MM").format(n);
 const local=d=>new Date(+new Date(d)+23400000).toISOString().slice(0,16);
 const duration=s=>number(Math.floor(s/60))+" min "+number(s%60)+" sec";
-const clock=d=>new Intl.DateTimeFormat("my-MM",{timeZone:"Asia/Yangon",hour:"numeric",minute:"2-digit",hour12:true}).format(new Date(d));
+const clock=d=>new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Yangon",hour:"numeric",minute:"2-digit",hour12:true}).format(new Date(d));
 let state,mode,id,revision=0,saving=false;
 function option(select,value,label){select.add(new Option(label,value))}
 function paragraph(parent,text,tag="p"){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
@@ -63,7 +65,7 @@ function edit(next){
  $("editor").reset();buildFields();$("planning").hidden=next==="finish";$("manualTimes").hidden=next!=="manual";$("ending").hidden=next==="start";
  $("formTitle").textContent=next==="finish"?"Finish Session":next==="manual"?"Log Past Session":"New Session";
  $("save").textContent=next==="start"?"Start Now":next==="finish"?"Finish Now":"Save Work Log";
- if(next==="manual"){const stamp=local(Date.now());$("begin").value=state.day+"T09:00";$("end").value=state.day===stamp.slice(0,10)?stamp:state.day+"T17:00"}
+ if(next==="manual"){const stamp=local(Date.now());beginPicker.set(state.day+"T09:00");endPicker.set(state.day===stamp.slice(0,10)?stamp:state.day+"T17:00")}
  announce($("formTitle").textContent+" — အချက်အလက် ဖြည့်ပေးပါ။");availability();$("editor").hidden=false;$("editor").scrollIntoView({block:"nearest"});
 }
 const departments={"Animator":"Animation","Video Editor":"Video Editing","Script Writer":"Script Writing","Voice Actor":"Voice Actor","Character & Background Artist":"Character & Background Art","Team Manager":"Team Management","Founder":"Founder","Other":"Other"};
