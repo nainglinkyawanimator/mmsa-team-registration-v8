@@ -1,13 +1,14 @@
-import {announce,waiting} from "./feedback.js";
-import {initTasks} from "./tasks.js?v=task-labels-en-2";
-import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=task-labels-en-2";
+const choiceLabels={"အသစ်ဖန်တီးခြင်း": "New Animation", "ဆက်လုပ်ခြင်း": "Continue", "ပြန်ပြင်ခြင်း": "Revision", "အတို": "Short", "အရှည်": "Long", "အသစ်တည်းဖြတ်ခြင်း": "New Edit", "ဇာတ်ကောင်ပုံ": "Character", "နောက်ခံပုံ": "Background", "အသုံးအဆောင်ပုံ": "Prop", "အခြား": "Other", "ပုံကြမ်းဆွဲခြင်း": "Sketch", "မျဉ်းသတ်ခြင်း": "Line Art", "အရောင်ခြယ်ခြင်း": "Coloring"};
+import {announce,waiting} from "./feedback.js?v=workflow-en-3";
+import {initTasks} from "./tasks.js?v=workflow-en-3";
+import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=workflow-en-3";
 const $=id=>document.getElementById(id);
 const app=window.Telegram?.WebApp;
 const api="https://cbkzfskoymwmcnekkcgl.supabase.co/functions/v1/mmsa-work-periods";
 const errors={telegram:"bot chat မှ အလုပ်မှတ်တမ်းကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။",member:"အဖွဲ့ဝင်စာရင်းသွင်းပြီး အကောင့်အသုံးပြုခွင့်ရရှိရန် လိုပါသည်။",denied:"ဤစာရင်းကြည့်ခွင့် မရှိပါ။",form:"လိုအပ်သော အကွက်များနှင့် ရက်စွဲကို ပြန်စစ်ပါ။",overlap:"အချိန်ပိုင်းနှစ်ခု ထပ်နေပါသည်။ စချိန်နှင့် ဆုံးချိန် ပြန်စစ်ပါ။",times:"ဆုံးချိန်သည် စချိန်ထက် နောက်ကျရပါမည်။",retry:"ချိတ်ဆက်၍ မရသေးပါ။ ပြန်ကြိုးစားပါ။",missing:"မှတ်တမ်းကို ပြန်ဖတ်ပေးပါ။"};
 const number=n=>new Intl.NumberFormat("my-MM").format(n);
 const local=d=>new Date(+new Date(d)+23400000).toISOString().slice(0,16);
-const duration=s=>number(Math.floor(s/60))+" မိနစ် "+number(s%60)+" စက္ကန့်";
+const duration=s=>number(Math.floor(s/60))+" min "+number(s%60)+" sec";
 const clock=d=>new Intl.DateTimeFormat("my-MM",{timeZone:"Asia/Yangon",hour:"numeric",minute:"2-digit",hour12:true}).format(new Date(d));
 let state,mode,id,revision=0,saving=false;
 function option(select,value,label){select.add(new Option(label,value))}
@@ -43,12 +44,12 @@ function buildFields(){
  taskUI.fillPicker();
  $("specific").replaceChildren();
  for(const f of workFields()){
-   const label=document.createElement("label");label.textContent=f.label+(f.optional?" (သိပါက)":"");
+   const label=document.createElement("label");label.textContent=f.label+(f.optional?" (optional)":"");
    const input=document.createElement(f.choices?"select":"input");input.id="field-"+f.key;
-   if(f.choices){option(input,"","ရွေးချယ်ပါ");f.choices.forEach(v=>option(input,v,v))}else input.maxLength=160;
+   if(f.choices){option(input,"","Select an option");f.choices.forEach(v=>option(input,v,choiceLabels[v]??v))}else input.maxLength=160;
    label.append(input);$("specific").append(label);
  }
- $("previous").replaceChildren();option($("previous"),"","အလုပ်အသစ်");
+ $("previous").replaceChildren();option($("previous"),"","New Work");
  state.recent.forEach((v,i)=>option($("previous"),i,v.project+" · "+v.activity.slice(0,45)));
 }
 function availability(){
@@ -60,12 +61,12 @@ function availability(){
 function edit(next){
  mode=next;id=next==="finish"?state.open.id:crypto.randomUUID();
  $("editor").reset();buildFields();$("planning").hidden=next==="finish";$("manualTimes").hidden=next!=="manual";$("ending").hidden=next==="start";
- $("formTitle").textContent=next==="finish"?"ဒီအပိုင်း ပြီးပြီ":next==="manual"?"ပြီးခဲ့သော အချိန်ပိုင်း ဖြည့်ရန်":"အလုပ်ချိန်ပိုင်းအသစ်";
- $("save").textContent=next==="start"?"ယခုအချိန်ဖြင့် စတင်မည်":next==="finish"?"ယခုအချိန်ဖြင့် အဆုံးသတ်မည်":"မှတ်တမ်း သိမ်းမည်";
+ $("formTitle").textContent=next==="finish"?"Finish Session":next==="manual"?"Log Past Session":"New Session";
+ $("save").textContent=next==="start"?"Start Now":next==="finish"?"Finish Now":"Save Work Log";
  if(next==="manual"){const stamp=local(Date.now());$("begin").value=state.day+"T09:00";$("end").value=state.day===stamp.slice(0,10)?stamp:state.day+"T17:00"}
  announce($("formTitle").textContent+" — အချက်အလက် ဖြည့်ပေးပါ။");availability();$("editor").hidden=false;$("editor").scrollIntoView({block:"nearest"});
 }
-const departments={"Animator":"ကာတွန်းလှုပ်ရှားမှု","Video Editor":"ဗီဒီယိုတည်းဖြတ်","Script Writer":"ဇာတ်ညွှန်း","Voice Actor":"အသံသရုပ်ဆောင်","Character & Background Artist":"ဇာတ်ကောင်နှင့် နောက်ခံပုံ","Team Manager":"အဖွဲ့စီမံခန့်ခွဲမှု","Founder":"တည်ထောင်သူ","Other":"အခြား"};
+const departments={"Animator":"Animation","Video Editor":"Video Editing","Script Writer":"Script Writing","Voice Actor":"Voice Actor","Character & Background Artist":"Character & Background Art","Team Manager":"Team Management","Founder":"Founder","Other":"Other"};
 function hourSummary(box,from,until){
  const roster=state.roster??[];
  if(!roster.length)return;
@@ -76,17 +77,17 @@ function hourSummary(box,from,until){
    else t.open=true;
    totals.set(w.staff_id,t);
  }
- paragraph(box,"၇ နာရီ အလုပ်မှတ်တမ်း စစ်ဆေးရန်","h3");
- const hours=m=>number(Math.floor(m/60))+" နာရီ "+number(m%60)+" မိနစ်";
+ paragraph(box,"Daily Target · 7 Hours","h3");
+ const hours=m=>number(Math.floor(m/60))+" hr "+number(m%60)+" min";
  for(const person of roster){
    const t=totals.get(person.id);
    const minutes=Math.floor((t?.ms??0)/60000);
    const remaining=Math.max(0,420-minutes);
    const item=document.createElement("div");item.className="entry";box.append(item);
-   paragraph(item,person.display_name+" · "+(departments[person.position]||person.position||"အခြား"),"strong");
-   const status=person.exempt==="leave"?"ခွင့်အတည်ပြုပြီး":person.exempt==="holiday"?"ပိတ်ရက်":!t?"မှတ်တမ်း မတင်ရသေး":remaining?"၇ နာရီ မပြည့်သေး":"၇ နာရီ ပြည့်ပြီး";
-   paragraph(item,status+(t?.open?" · မပိတ်ရသေးသော အချိန်ပိုင်းရှိ":""));
-   paragraph(item,"သိမ်းပြီးချိန် — "+hours(minutes)+(!person.exempt&&remaining?" · ကျန် — "+hours(remaining):""));
+   paragraph(item,person.display_name+" · "+(departments[person.position]||person.position||"Other"),"strong");
+   const status=person.exempt==="leave"?"Approved Leave":person.exempt==="holiday"?"Day Off":!t?"No Work Log":remaining?"Below Target":"Target Met";
+   paragraph(item,status+(t?.open?" · Open Session":""));
+   paragraph(item,"Logged — "+hours(minutes)+(!person.exempt&&remaining?" · Remaining — "+hours(remaining):""));
  }
 }
 function report(){
@@ -100,37 +101,37 @@ function report(){
  }
  const from=+new Date(state.day+"T00:00:00+06:30"),until=from+86400000;
  hourSummary(box,from,until);
- if(!groups.size){paragraph(box,"ဤရက်အတွက် အချိန်ပိုင်းမှတ်တမ်း မရှိသေးပါ။");return}
+ if(!groups.size){paragraph(box,"No work sessions for this date.");return}
  const lists=Array.from(groups.values());
  if(team)lists.sort((a,b)=>a[0].position.localeCompare(b[0].position));
  let department=null;
  for(const list of lists){
    if(team && department!==list[0].position){
      department=list[0].position;
-     paragraph(box,"ဌာန — "+(departments[department]||department),"h2");
+     paragraph(box,"Department — "+(departments[department]||department),"h2");
    }
    paragraph(box,list[0].display_name,"h3");let total=0,produced=0;
    list.forEach((w,i)=>{
      const entry=document.createElement("div");entry.className="entry";box.append(entry);
-     paragraph(entry,"အပိုင်း "+number(i+1)+" · "+clock(w.started_at)+" – "+(w.ended_at?clock(w.ended_at):"လုပ်ဆဲ"),"strong");
+     paragraph(entry,"Session "+number(i+1)+" · "+clock(w.started_at)+" – "+(w.ended_at?clock(w.ended_at):"In Progress"),"strong");
      paragraph(entry,w.project+" · "+w.activity);
-     if(w.position==="Animator" && w.details.episode)paragraph(entry,"အပိုင်း / ခေါင်းစဉ် — "+w.details.episode);
+     if(w.position==="Animator" && w.details.episode)paragraph(entry,"Episode / Title — "+w.details.episode);
      const labels=roles[w.position]??[];
-     for(const f of labels){if(w.details[f.key])paragraph(entry,f.label+" — "+w.details[f.key])}
+     for(const f of labels){if(w.details[f.key])paragraph(entry,f.label+" — "+(f.choices?choiceLabels[w.details[f.key]]??w.details[f.key]:w.details[f.key]))}
      if(w.outcome)paragraph(entry,w.outcome+" · "+progressLabels[w.progress]);
-     if(w.ended_at && tracksSeconds(w.position))paragraph(entry,"အသစ်ပြီးစီးမှု — "+duration(w.new_seconds));
-     if(w.final_seconds!=null)paragraph(entry,"အပြီးသတ်ဗီဒီယို — "+duration(w.final_seconds));
+     if(w.ended_at && tracksSeconds(w.position))paragraph(entry,"New Footage — "+duration(w.new_seconds));
+     if(w.final_seconds!=null)paragraph(entry,"Final Video — "+duration(w.final_seconds));
      if(w.ended_at){total+=Math.max(0,Math.min(+new Date(w.ended_at),until)-Math.max(+new Date(w.started_at),from));
        if(+new Date(w.ended_at)>from && +new Date(w.ended_at)<=until)produced+=w.new_seconds;}
    });
    const minutes=Math.floor(total/60000);
-   paragraph(box,"ပြီးဆုံးထားသော အလုပ်ချိန် — "+number(Math.floor(minutes/60))+" နာရီ "+number(minutes%60)+" မိနစ်");
-   if(list.some(w=>tracksSeconds(w.position)))paragraph(box,"အသစ်ပြီးစီးမှု စုစုပေါင်း — "+duration(produced));
+   paragraph(box,"Total Hours — "+number(Math.floor(minutes/60))+" hr "+number(minutes%60)+" min");
+   if(list.some(w=>tracksSeconds(w.position)))paragraph(box,"Total New Footage — "+duration(produced));
  }
 }
 async function load(note=""){
  const sequence=++revision;
- const finish=waiting(state?"မှတ်တမ်း ပြန်ဖတ်နေပါတယ်။ ခဏစောင့်ပေးပါ…":"အကောင့်နဲ့ အလုပ်မှတ်တမ်း ဖတ်နေပါတယ်။ ခဏစောင့်ပေးပါ…");
+ const finish=waiting(state?"Refreshing work log…":"Loading account and work log…");
  $("retry").disabled=true;
  let received=false;
  try{
@@ -146,10 +147,10 @@ async function load(note=""){
  received=true;
  if(sequence!==revision){finish();return}
  state=data;const tasksReady=await taskUI.enable(data.admin,data.today);if(sequence!==revision){finish();return}$("day").value=data.day;$("day").max=data.today;$("scopeWrap").hidden=!data.admin;
- $("live").textContent=data.open?"ဒီအပိုင်း ပြီးပြီ":"အလုပ်ချိန်ပိုင်း စတင်ရန်";
- $("current").textContent=data.open?"လုပ်ဆဲ — "+data.open.project+" · "+clock(data.open.started_at)+" မှ စတင်သည်။":"မြန်မာစံတော်ချိန်ဖြင့် မှတ်တမ်းတင်ပါမည်။";
- $("workspace").hidden=false;$("retry").hidden=tasksReady;$("message").textContent=note;report();finish([note,tasksReady?"Ready. Choose an action.":"တာဝန်စာရင်း ဖတ်မရသေးပါ။ မှတ်တမ်း ပြန်ဖတ်ရန် နှိပ်ပါ။"].filter(Boolean).join(" "),tasksReady?"ready":"error");
- }catch(e){if(sequence===revision){const reason=navigator.onLine===false?"အင်တာနက်လိုင်း ပြန်ချိတ်ပြီး «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။":received?"မှတ်တမ်း ပြသရာမှာ အခက်အခဲရှိပါတယ်။ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။":({timeout:"server မှ အဖြေစောင့်ချိန် ကျော်သွားပါတယ်။ «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။",network:"app မှ server ဆီ ချိတ်မရသေးပါ။ လိုင်းစစ်ပြီး «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။",retry:"server က မှတ်တမ်း ပြန်မပေးနိုင်သေးပါ။ ခဏနေ «မှတ်တမ်း ပြန်ဖတ်ရန်» ကို နှိပ်ပါ။"})[e.message]||errors[e.message]||"မှတ်တမ်း ဖတ်မရသေးပါ။ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။";
+ $("live").textContent=data.open?"Finish Session":"Start Session";
+ $("current").textContent=data.open?"In Progress — "+data.open.project+" · "+clock(data.open.started_at)+" မှ စတင်သည်။":"All times are in Myanmar Time.";
+ $("workspace").hidden=false;$("retry").hidden=tasksReady;$("message").textContent=note;report();finish([note,tasksReady?"Ready. Choose an action.":"တာဝန်စာရင်း ဖတ်မရသေးပါ။ Refresh နှိပ်ပါ။"].filter(Boolean).join(" "),tasksReady?"ready":"error");
+ }catch(e){if(sequence===revision){const reason=navigator.onLine===false?"အင်တာနက်လိုင်း ပြန်ချိတ်ပြီး «Refresh» ကို နှိပ်ပါ။":received?"မှတ်တမ်း ပြသရာမှာ အခက်အခဲရှိပါတယ်။ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။":({timeout:"server မှ အဖြေစောင့်ချိန် ကျော်သွားပါတယ်။ «Refresh» ကို နှိပ်ပါ။",network:"app မှ server ဆီ ချိတ်မရသေးပါ။ လိုင်းစစ်ပြီး «Refresh» ကို နှိပ်ပါ။",retry:"server က မှတ်တမ်း ပြန်မပေးနိုင်သေးပါ။ ခဏနေ «Refresh» ကို နှိပ်ပါ။"})[e.message]||errors[e.message]||"မှတ်တမ်း ဖတ်မရသေးပါ။ Mini App ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။";
  $("message").textContent="";$("retry").hidden=false;finish([note,reason].filter(Boolean).join(" "),"error")}else finish()}finally{if(sequence===revision)$("retry").disabled=false}
 }
 $("previous").onchange=()=>{$("workTask").value="";const v=state.recent[$("previous").value];if(!v)return;$("project").value=v.project;$("activity").value=v.activity;for(const f of workFields())$("field-"+f.key).value=v.details[f.key]||"";availability()};
@@ -174,9 +175,9 @@ $("editor").onsubmit=async e=>{
    body.newSeconds=$("production").hidden?0:Number($("minutes").value)*60+Number($("seconds").value);
    if(!$("finalDuration").hidden){if(!$("fm").value&&!$("fs").value)fail();body.finalSeconds=Number($("fm").value)*60+Number($("fs").value);}
  }
- finish=waiting("အလုပ်မှတ်တမ်း သိမ်းနေပါတယ်။ ခဏစောင့်ပေးပါ…");saving=true;$("fields").disabled=true;$("day").disabled=$("scope").disabled=true;
+ finish=waiting("Saving work log…");saving=true;$("fields").disabled=true;$("day").disabled=$("scope").disabled=true;
  await call(body);$("editor").hidden=true;if(body.start)$("day").value=body.start.slice(0,10);else $("day").value="";
- finish("မှတ်တမ်း သိမ်းပြီးပါပြီ။");await load("မှတ်တမ်း သိမ်းပြီးပါပြီ။");
+ finish("Work log saved.");await load("Work log saved.");
  }catch(e){$("message").textContent=errors[e.message]||"သိမ်းပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ မှတ်တမ်းကို ပြန်စစ်ပေးပါ။";(finish||announce)($("message").textContent,"error");$("message").scrollIntoView({block:"nearest"})}
  finally{saving=false;$("fields").disabled=false;$("day").disabled=$("scope").disabled=false;}
 };
@@ -184,7 +185,7 @@ if(app?.initData){
  $("launch").hidden=true;app.ready();app.expand();
  if(app.isVersionAtLeast?.("8.0") && typeof app.requestFullscreen==="function"){
    const screen=$("screen");
-   function updateScreen(){screen.textContent=app.isFullscreen?"မူလအရွယ်သို့ ပြန်သွားရန်":"မျက်နှာပြင်ချဲ့ရန်"}
+   function updateScreen(){screen.textContent=app.isFullscreen?"Exit Full Screen":"Full Screen"}
    function unavailable(){announce("မျက်နှာပြင်အပြည့် ဖွင့်၍မရပါ။","error");screen.hidden=true;$("message").textContent="ဤဝင်းဒိုးတွင် မျက်နှာပြင်အပြည့် ဖွင့်၍မရပါ။"}
    screen.hidden=false;updateScreen();
    screen.onclick=()=>{try{if(app.isFullscreen)app.exitFullscreen();else app.requestFullscreen()}catch{unavailable()}};

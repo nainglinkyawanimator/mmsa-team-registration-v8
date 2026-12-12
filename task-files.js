@@ -1,24 +1,24 @@
-import {announce,waiting} from "./feedback.js";
+import {announce,waiting} from "./feedback.js?v=workflow-en-3";
 const kinds=["Script","Audio","CTA Project","Background","Character","Reference","Raw Animation","အခြား"];
 const decimal=new Intl.NumberFormat("my-MM",{maximumFractionDigits:1});
 const endTime=new Intl.DateTimeFormat("my-MM",{hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true,timeZone:"Asia/Yangon"});
 function duration(ms){
  const seconds=Math.max(0,Math.floor(ms/1000));
- return (seconds>=60?decimal.format(Math.floor(seconds/60))+" မိနစ် ":"")+decimal.format(seconds%60)+" စက္ကန့်";
+ return (seconds>=60?decimal.format(Math.floor(seconds/60))+" min ":"")+decimal.format(seconds%60)+" sec";
 }
 function uploadClock(size,display){
  const start=performance.now();
- let phaseStart=start,label="file တင်ရန် ပြင်ဆင်နေသည်",bytes=0,measured=false,lastChange=start,lastText="";
+ let phaseStart=start,label="Preparing Upload",bytes=0,measured=false,lastChange=start,lastText="";
  function draw(){
   const now=performance.now(),elapsed=now-phaseStart;
   const parts=[label];
   if(measured){
-   parts.push(decimal.format(Math.floor(bytes*100/size))+"%","ကျန် "+decimal.format((size-bytes)/1e6)+" MB / "+decimal.format(size/1e6)+" MB");
+   parts.push(decimal.format(Math.floor(bytes*100/size))+"%","Remaining: "+decimal.format((size-bytes)/1e6)+" MB / "+decimal.format(size/1e6)+" MB");
    if(bytes>0&&elapsed>=1500&&now-lastChange<10000){
     const rate=bytes/(elapsed/1000);
     const remaining=Math.ceil((size-bytes)/rate)*1000;
-    parts.push("နောက်ထပ် "+duration(remaining)+" ခန့်","ပြီးမည့်အချိန် "+endTime.format(Date.now()+remaining)+" ခန့်");
-   }else parts.push("တင်နှုန်း တိုင်းနေသည်…");
+    parts.push("Time left: "+duration(remaining)+" approx.","ETA: "+endTime.format(Date.now()+remaining)+" approx.");
+   }else parts.push("Measuring upload speed…");
   }
   const text=parts.join(" · ");
   if(text!==lastText){lastText=text;display(text)}
@@ -36,10 +36,10 @@ function uploadFile(url,file,clock){
  return new Promise((resolve,reject)=>{
   const xhr=new XMLHttpRequest();
   xhr.open("PUT",url);xhr.setRequestHeader("Content-Type","application/octet-stream");
-  clock.stage("file တင်နေသည်",true);
+  clock.stage("Uploading",true);
   xhr.upload.onprogress=e=>{
    if(!e.lengthComputable)return;
-   if(e.loaded>=e.total)clock.stage("server အတည်ပြုချက် စောင့်နေသည်");
+   if(e.loaded>=e.total)clock.stage("Waiting for server confirmation");
    else clock.update(file.size*e.loaded/e.total);
   };
   xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(Error("upload"));
@@ -48,7 +48,7 @@ function uploadFile(url,file,clock){
  });
 }
 async function desktopUpload(file,context,clock,job,call){
- clock.stage("ကွန်ပျူတာ uploader ချိတ်ဆက်နေသည်");
+ clock.stage("Connecting to desktop uploader");
  const {ticket}=await call({action:"desktop_ticket",...context});
  let response;
  try{
@@ -58,12 +58,12 @@ async function desktopUpload(file,context,clock,job,call){
   },body:file});
  }catch{throw Error("desktopOffline")}
  if(!response.ok)throw Error(response.status===403?"desktopAccount":response.status===413?"fileSize":"upload");
- clock.stage("mmsa_fileserver သို့ ပို့နေသည်",true);
+ clock.stage("Uploading to mmsa_fileserver",true);
  const stream=response.body.pipeThrough(new TextDecoderStream()).getReader();let buffer="",url="";
  function parse(line){
   if(!line.trim())return;
   const item=JSON.parse(line);if(item.error)throw Error("upload");
-  if(item.percent===100)clock.stage("ကျန် ၀ MB · Telegram post အတည်ပြုချက် စောင့်နေသည်");
+  if(item.percent===100)clock.stage("0 MB left · Waiting for Telegram confirmation");
   else if(Number.isFinite(item.percent))clock.update(file.size*item.percent/100);
   if(item.url && /^https:\/\/t\.me\/c\/3777809561\/\d+$/.test(item.url))url=item.url;
  }
@@ -77,20 +77,20 @@ export function assetPicker(parent,call,getContext){
  function add(link){
   if(entries.length>=25){announce("file ၂၅ ခုအထိသာ တွဲနိုင်ပါတယ်။","error");return}
   const row=document.createElement("div"),kind=document.createElement("select"),input=document.createElement("input"),del=document.createElement("button");
-  kinds.forEach(k=>kind.add(new Option(k,k)));kind.setAttribute("aria-label","file အမျိုးအစား");
+  kinds.forEach(k=>kind.add(new Option(k==="အခြား"?"Other":k,k)));kind.setAttribute("aria-label","File Type");
   const custom=document.createElement("input");
-  custom.placeholder="file အမျိုးအစားအမည်";custom.setAttribute("aria-label",custom.placeholder);
+  custom.placeholder="Custom File Type";custom.setAttribute("aria-label",custom.placeholder);
   custom.maxLength=60;custom.hidden=true;
-  kind.add(new Option("ကိုယ်တိုင်ရေးရန်…","custom"));
+  kind.add(new Option("Custom…","custom"));
   let categoryChosen=false;
   kind.onchange=()=>{categoryChosen=true;custom.hidden=kind.value!=="custom";if(!custom.hidden)custom.focus()};
-  input.type=link?"url":"file";input.placeholder="https://…";input.setAttribute("aria-label",link?"file link":"file ရွေးရန်");
-  const name=document.createElement("input");name.placeholder="file အမည်";name.maxLength=180;
+  input.type=link?"url":"file";input.placeholder="https://…";input.setAttribute("aria-label",link?"file link":"Choose File");
+  const name=document.createElement("input");name.placeholder="File Name";name.maxLength=180;
   const status=document.createElement("p");status.setAttribute("role","status");
-  if(!link){status.textContent="file မရွေးရသေးပါ။";input.onchange=()=>{
+  if(!link){status.textContent="No file selected.";input.onchange=()=>{
    const file=input.files[0];
    if(!categoryChosen&&file&&/\.ctproject$/i.test(file.name))kind.value="CTA Project";
-   if(file){entry.job=crypto.randomUUID();begin(entry,file)}else status.textContent="file မရွေးရသေးပါ။";
+   if(file){entry.job=crypto.randomUUID();begin(entry,file)}else status.textContent="No file selected.";
   }}
   const retry=document.createElement("button");retry.type="button";retry.hidden=true;retry.textContent="Retry Upload";
   const entry={row,kind,custom,input,name,link,status,retry,del};
@@ -118,17 +118,17 @@ export function assetPicker(parent,call,getContext){
      const {path,url}=await call({action:"prepare_file",...context,size:file.size});
      await uploadFile(url,file,clock);e.path=path;e.file=file;e.task=context.id;
     }
-    clock.stage("mmsa_fileserver သို့ ပို့ရန် file ပြင်ဆင်နေသည်");
+    clock.stage("Preparing file for mmsa_fileserver");
     let transferring=false;
     const sent=await call({action:"archive_file",...context,path:e.path,name,progress:true},(bytes,total)=>{
-     if(!transferring){clock.stage("mmsa_fileserver သို့ ပို့နေသည်",true);transferring=true}
-     if(total>0&&bytes>=total)clock.stage("ကျန် ၀ MB · Telegram post အတည်ပြုချက် စောင့်နေသည်");
+     if(!transferring){clock.stage("Uploading to mmsa_fileserver",true);transferring=true}
+     if(total>0&&bytes>=total)clock.stage("0 MB left · Waiting for Telegram confirmation");
      else clock.update(bytes);
     });
     if(!sent.url)throw Error("archiveRejected");e.channelUrl=sent.url;
     e.asset={name,path:e.path,channel:true};
    }
-   e.status.textContent="✓ mmsa_fileserver တွင် file ရောက်ပြီး · စုစုပေါင်း "+clock.elapsed()+" · "+e.channelUrl;
+   e.status.textContent="✓ Uploaded to mmsa_fileserver · Total time: "+clock.elapsed()+" · "+e.channelUrl;
   })().catch(err=>{
    e.failure=err;
    e.status.textContent=err.message==="desktopOffline"?"ကွန်ပျူတာတွင် Start MMSA Upload ကို ဖွင့်ပြီး ပြန်စမ်းပါ။ Local network ခွင့်တောင်းလျှင် Allow နှိပ်ပါ။":err.message==="desktopAccount"?"ကွန်ပျူတာနှင့် Mini App မှာ channel တင်ခွင့်ရှိသော Telegram အကောင့်တူ သုံးပေးပါ။":"file တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။";
@@ -137,7 +137,7 @@ export function assetPicker(parent,call,getContext){
     const download=document.createElement("a");
     download.href="https://github.com/nainglinkyawanimator/mmsa-team-registration-v8/releases/download/uploader-v1.1.0/MMSA-Upload-Windows.exe";
     download.target="_blank";download.rel="noopener noreferrer";
-    download.textContent="Windows အတွက် Start MMSA Upload download လုပ်ရန်";
+    download.textContent="Download MMSA Upload for Windows";
     e.status.append(document.createElement("br"),download);
    }
   }).finally(()=>{clock.stop();finish(e.failure?e.status.textContent:"file တင်ပြီးပါပြီ။ စုစုပေါင်း "+clock.elapsed()+" · ဆက်လုပ်နိုင်ပါပြီ။",e.failure?"error":"ready");e.input.disabled=false;remove.disabled=false;e.retry.hidden=!e.failure});

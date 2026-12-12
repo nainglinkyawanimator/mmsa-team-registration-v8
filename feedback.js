@@ -1,6 +1,6 @@
 const bar=document.getElementById("appStatus");
 const pending=new Map();
-let last={kind:"ready",text:"အသုံးပြုရန် အသင့်ဖြစ်ပါပြီ။"};
+let last={kind:"ready",text:"Ready."};
 function paint(){
  const current=Array.from(pending.values()).at(-1)||last;
  bar.dataset.state=current.kind;

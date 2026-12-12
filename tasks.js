@@ -1,7 +1,7 @@
-import {announce,waiting} from "./feedback.js";
-import {setupShare} from "./share.js?v=task-labels-en-2";
-import {deadlineControls} from "./deadlines.js?v=task-labels-en-2";
-import {assetPicker,showHistory} from "./task-files.js?v=task-labels-en-2";
+import {announce,waiting} from "./feedback.js?v=workflow-en-3";
+import {setupShare} from "./share.js?v=workflow-en-3";
+import {deadlineControls} from "./deadlines.js?v=workflow-en-3";
+import {assetPicker,showHistory} from "./task-files.js?v=workflow-en-3";
 const labels={assigned:"Assigned",accepted:"Accepted",in_progress:"In Progress",blocked:"Blocked",submitted:"Pending Review",revision:"Changes Requested",approved:"Approved",cancelled:"Cancelled"};
 const actions={assigned:["accepted","blocked"],accepted:["in_progress","blocked"],in_progress:["submitted","blocked"],blocked:["in_progress"],revision:["in_progress","blocked"]};
 const verbs={accepted:"Accept",in_progress:"Start Task",blocked:"Request Help",submitted:"Submit for Review",approved:"Approve",revision:"Request Changes"};
@@ -12,7 +12,7 @@ export function initTasks(call){
  const form=$("taskForm"),message=$("taskMessage"),picker=$("workTask");
  const assignedFiles=assetPicker(form,call,()=>({id:requestId,purpose:"assign"}));form.insertBefore(form.lastElementChild,form.querySelector('button[type="submit"]'));
  function available(t){return t.assignee_id===data.self && !["approved","submitted","cancelled"].includes(t.status) && (!t.prerequisite_id||t.prerequisite_status==="approved")}
- function fillPicker(){const old=picker.value;picker.replaceChildren(new Option("မရွေးထားပါ",""));for(const t of data.tasks.filter(available))picker.add(new Option([t.project,t.title].filter(Boolean).join(" · "),t.id));picker.value=old;if(picker.selectedIndex<0)picker.selectedIndex=0}
+ function fillPicker(){const old=picker.value;picker.replaceChildren(new Option("None",""));for(const t of data.tasks.filter(available))picker.add(new Option([t.project,t.title].filter(Boolean).join(" · "),t.id));picker.value=old;if(picker.selectedIndex<0)picker.selectedIndex=0}
  picker.onchange=()=>{const t=data.tasks.find(t=>t.id===picker.value);if(t){$("previous").value="";$("project").value=t.project||t.title;$("activity").value=t.title}};
  function date(t){
   if(!t.deadline)return "";
@@ -46,7 +46,7 @@ export function initTasks(call){
  async function refresh(){data=await call({action:"tasks"});fillRoleFilter();fillMemberFilter();fillPicker();render()}
  async function run(fn){if(busy)return;busy=true;const panel=$("taskPanel");panel.inert=true;
  const label=document.activeElement?.closest("button")?.textContent;
- const finish=waiting((label?label+" · ":"")+"လုပ်ဆောင်နေပါတယ်။ ခဏစောင့်ပေးပါ…");message.textContent="စောင့်ပေးပါ…";try{const result=await fn();message.textContent=result||"လုပ်ဆောင်ပြီးပါပြီ။";finish(message.textContent)}catch(e){message.textContent=({attachmentIncomplete:"file တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ file အောက်က အခြေအနေကို စစ်ပါ။ ပြန်တင်လိုမှ «Retry Upload» ကို နှိပ်ပါ။",category:"file အမျိုးအစားအမည်ကို စာလုံး ၆၀ အတွင်း ဖြည့်ပေးပါ။",startBot:"bot chat ကို ဖွင့်ပြီး Start နှိပ်ပါ။ ပြီးရင် file ယူရန် ပြန်နှိပ်ပါ။",copyFailed:"မူရင်း file ကို ပို့မရပါ။ တာဝန်ပေးသူထံ file ပြန်စစ်ခိုင်းပါ။",fileUnknown:"ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ bot chat ထဲ အရင်စစ်ပါ။",fileWait:"ခဏစောင့်ပြီးမှ file ယူရန် ပြန်နှိပ်ပါ။",desktopOffline:"ကွန်ပျူတာမှ Start MMSA Upload ကို ဖွင့်ပေးပါ။",desktopAccount:"ကွန်ပျူတာ Telegram အကောင့်နှင့် အသုံးပြုခွင့် ပြန်စစ်ပေးပါ။",archiveUnknown:"Telegram ဆီ ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ channel ထဲတွင် file ရောက်ပါက စာ link ကို ကူးတွဲပေးပါ။",archiveBusy:"channel သို့ file ပို့နေပါသည်။ ခဏနေ ပြန်စမ်းပေးပါ။",archiveRejected:"channel သို့ file ပို့မရသေးပါ။ ပြန်ကြိုးစားပေးပါ။",pastDue:"နောက်ဆုံးတင်ရမည့် ရက်နှင့်အချိန်ကို ယခုအချိန်ထက် နောက်ကျအောင် ရွေးပေးပါ။",telegram:"Telegram ချိတ်ဆက်ချိန် ကုန်သွားပါပြီ။ ဖြည့်ထားသည့်စာကို ကူးထားပြီး Bot မှ form ပြန်ဖွင့်ပါ။",expired:"တောင်းဆိုထားသည့်အချိန် ကျော်သွားပါပြီ။ မူလအချိန်အတိုင်း ထားမည်ကို ရွေးပြီး အချိန်အသစ် ပြန်တောင်းနိုင်ပါတယ်။",fileSize:"တစ် file ကို ၅၀ MB အထိ တင်နိုင်ပါတယ်။ file ကြီးရင် link ထည့်ပါ။",upload:"file တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။";finish(message.textContent,"error")}finally{panel.inert=false;busy=false}}
+ const finish=waiting((label?label+" · ":"")+"Processing…");message.textContent="Please wait…";try{const result=await fn();message.textContent=result||"Done.";finish(message.textContent)}catch(e){message.textContent=({attachmentIncomplete:"file တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ file အောက်က အခြေအနေကို စစ်ပါ။ ပြန်တင်လိုမှ «Retry Upload» ကို နှိပ်ပါ။",category:"file အမျိုးအစားအမည်ကို စာလုံး ၆၀ အတွင်း ဖြည့်ပေးပါ။",startBot:"bot chat ကို ဖွင့်ပြီး Start နှိပ်ပါ။ ပြီးရင် file ယူရန် ပြန်နှိပ်ပါ။",copyFailed:"မူရင်း file ကို ပို့မရပါ။ တာဝန်ပေးသူထံ file ပြန်စစ်ခိုင်းပါ။",fileUnknown:"ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ bot chat ထဲ အရင်စစ်ပါ။",fileWait:"ခဏစောင့်ပြီးမှ file ယူရန် ပြန်နှိပ်ပါ။",desktopOffline:"ကွန်ပျူတာမှ Start MMSA Upload ကို ဖွင့်ပေးပါ။",desktopAccount:"ကွန်ပျူတာ Telegram အကောင့်နှင့် အသုံးပြုခွင့် ပြန်စစ်ပေးပါ။",archiveUnknown:"Telegram ဆီ ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ channel ထဲတွင် file ရောက်ပါက စာ link ကို ကူးတွဲပေးပါ။",archiveBusy:"channel သို့ file ပို့နေပါသည်။ ခဏနေ ပြန်စမ်းပေးပါ။",archiveRejected:"channel သို့ file ပို့မရသေးပါ။ ပြန်ကြိုးစားပေးပါ။",pastDue:"နောက်ဆုံးတင်ရမည့် ရက်နှင့်အချိန်ကို ယခုအချိန်ထက် နောက်ကျအောင် ရွေးပေးပါ။",telegram:"Telegram ချိတ်ဆက်ချိန် ကုန်သွားပါပြီ။ ဖြည့်ထားသည့်စာကို ကူးထားပြီး Bot မှ form ပြန်ဖွင့်ပါ။",expired:"တောင်းဆိုထားသည့်အချိန် ကျော်သွားပါပြီ။ မူလအချိန်အတိုင်း ထားမည်ကို ရွေးပြီး အချိန်အသစ် ပြန်တောင်းနိုင်ပါတယ်။",fileSize:"တစ် file ကို ၅၀ MB အထိ တင်နိုင်ပါတယ်။ file ကြီးရင် link ထည့်ပါ။",upload:"file တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။";finish(message.textContent,"error")}finally{panel.inert=false;busy=false}}
  function text(box,tag,value){const el=document.createElement(tag);el.textContent=value;box.append(el)}
  function render(){
  const box=$("taskCards");box.replaceChildren();
@@ -63,7 +63,7 @@ export function initTasks(call){
  if(t.description)text(card,"p","Deliverable — "+t.description);
  if(t.prerequisite)text(card,"p","Prerequisite — "+t.prerequisite+" · "+labels[t.prerequisite_status]);
  if(t.note && t.note!==t.description)text(card,"p",t.note);
- deadlineControls(card,t,data,body=>run(async()=>{const result=await call(body);try{await refresh()}catch{return "သိမ်းပြီးပါပြီ။ တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)}));
+ deadlineControls(card,t,data,body=>run(async()=>{const result=await call(body);try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)}));
  showHistory(card,t.events,call,run);
  const next=t.status==="submitted"&&admin?["approved","revision"]:t.assignee_id===data.self?(actions[t.status]||[]):[];
  const supplement=t.status==="submitted"&&t.assignee_id===data.self;
@@ -73,7 +73,7 @@ export function initTasks(call){
  const resultFiles=next.includes("submitted")?assetPicker(card,call,()=>({id:t.id,purpose:"submit"})):null;
  const operationId=crypto.randomUUID();
  for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=supplement&&status==="submitted"?"Add to Submission":verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";card.append(btn);
- btn.onclick=()=>run(async()=>{const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(supplement&&status==="submitted"&&!assets.length)return "ထပ်တင်မည့် file ကို အရင်ရွေးပါ။";if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,note:value,operationId,assets,attachToSubmission:supplement&&status==="submitted"});try{await refresh()}catch{return "သိမ်းပြီးပါပြီ။ တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
+ btn.onclick=()=>run(async()=>{const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(supplement&&status==="submitted"&&!assets.length)return "ထပ်တင်မည့် file ကို အရင်ရွေးပါ။";if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,note:value,operationId,assets,attachToSubmission:supplement&&status==="submitted"});try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
  return card;
  }
  let checking=false;
@@ -101,7 +101,7 @@ export function initTasks(call){
  document.addEventListener("visibilitychange",syncVisibleAssignments);
  window.addEventListener("focus",syncVisibleAssignments);
  setInterval(syncVisibleAssignments,30000);
- const feedback=r=>r.deliveryFailed?"သိမ်းပြီးပါပြီ။ သီးသန့်စာ ပို့မရသူရှိပါတယ်။ Bot မှာ Start နှိပ်ထားပေးပါ။":"သိမ်းပြီးပါပြီ။";
+ const feedback=r=>r.deliveryFailed?"Saved. သီးသန့်စာ ပို့မရသူရှိပါတယ်။ Bot မှာ Start နှိပ်ထားပေးပါ။":"Saved.";
  function show(which){run(async()=>{scope=which;linkedTaskId="";await refresh();$("taskList").hidden=false;form.hidden=true;return "Task list loaded."})}
  $("mineTasks").onclick=()=>show("mine");$("teamTasks").onclick=()=>show("team");
  const positionSelect=$("assigneePosition");
@@ -125,7 +125,7 @@ export function initTasks(call){
   positionSelect.value=positions.includes(previousPosition)?previousPosition:positions.length===1?positions[0]:"";
   fillPeople(previousPerson);
  }
- $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;fillPositions();f.prerequisite.replaceChildren(new Option("None",""));data.tasks.filter(t=>t.status!=="cancelled").forEach(t=>f.prerequisite.add(new Option([t.project,t.title,t.person].filter(Boolean).join(" · "),t.id)));f.deadline.min=today;form.hidden=false;$("taskList").hidden=true;return "တာဝန်ပေး form အသင့်ဖြစ်ပါပြီ။ အချက်အလက် ဖြည့်ပေးပါ။"});
+ $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;fillPositions();f.prerequisite.replaceChildren(new Option("None",""));data.tasks.filter(t=>t.status!=="cancelled").forEach(t=>f.prerequisite.add(new Option([t.project,t.title,t.person].filter(Boolean).join(" · "),t.id)));f.deadline.min=today;form.hidden=false;$("taskList").hidden=true;return "Ready to assign a task."});
  const submit=form.querySelector('button[type="submit"]');
  const notice=document.createElement("p");
  notice.setAttribute("role","status");
@@ -144,13 +144,13 @@ export function initTasks(call){
   submit.disabled=true;
   try{
    await run(async()=>{
-    submit.textContent="စောင့်ပေးပါ…";notice.textContent="ပူးတွဲ file များ၏ post အတည်ပြုချက် စစ်နေပါတယ်…";
+    submit.textContent="Please wait…";notice.textContent="Verifying attachments…";
     if(Date.parse(fields.deadline+"T"+fields.deadlineTime+":00+06:30")<=Date.now())throw Error("pastDue");
     const assets=await assignedFiles.collect(call,requestId,"assign");
-    notice.textContent="တာဝန် သိမ်းနေပါတယ်…";
+    notice.textContent="Saving task…";
     const r=await call({action:"assign",id:requestId,assets,...fields});
     requestId=crypto.randomUUID();assignedFiles.clear();form.reset();form.hidden=true;scope="team";$("taskList").hidden=false;
-    try{await refresh()}catch{return "တာဝန် သိမ်းပြီးပါပြီ။ စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}
+    try{await refresh()}catch{return "Task saved. စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}
     return feedback(r);
    });
    if(form.hidden){notice.textContent="";message.scrollIntoView({block:"center"})}
