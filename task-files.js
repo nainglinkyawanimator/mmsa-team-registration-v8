@@ -1,5 +1,4 @@
 import {announce,waiting} from "./feedback.js?v=workflow-en-3";
-const kinds=["Script","Audio","CTA Project","Background","Character","Reference","Raw Animation","အခြား"];
 const decimal=new Intl.NumberFormat("my-MM",{maximumFractionDigits:1});
 const endTime=new Intl.DateTimeFormat("my-MM",{hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true,timeZone:"Asia/Yangon"});
 function duration(ms){
@@ -88,26 +87,18 @@ export function assetPicker(parent,call,getContext){
  box.addEventListener("change",changed);
  function add(link){
   if(entries.length>=25){announce("file ၂၅ ခုအထိသာ တွဲနိုင်ပါတယ်။","error");return}
-  const row=document.createElement("div"),kind=document.createElement("select"),input=document.createElement("input"),del=document.createElement("button");
-  kinds.forEach(k=>kind.add(new Option(k==="အခြား"?"Other":k,k)));kind.setAttribute("aria-label","File Type");
-  const custom=document.createElement("input");
-  custom.placeholder="Custom File Type";custom.setAttribute("aria-label",custom.placeholder);
-  custom.maxLength=60;custom.hidden=true;
-  kind.add(new Option("Custom…","custom"));
-  let categoryChosen=false;
-  kind.onchange=()=>{categoryChosen=true;custom.hidden=kind.value!=="custom";if(!custom.hidden)custom.focus()};
+  const row=document.createElement("div"),input=document.createElement("input"),del=document.createElement("button");
   input.type=link?"url":"file";input.placeholder="https://…";input.setAttribute("aria-label",link?"file link":"Choose File");
   const name=document.createElement("input");name.placeholder="File Name";name.maxLength=180;
   const status=document.createElement("p");status.setAttribute("role","status");
   if(!link){status.textContent="No file selected.";input.onchange=()=>{
    const file=input.files[0];
-   if(!categoryChosen&&file&&/\.ctproject$/i.test(file.name))kind.value="CTA Project";
    if(file){entry.job=crypto.randomUUID();begin(entry,file)}else status.textContent="No file selected.";
   }}
   const retry=document.createElement("button");retry.type="button";retry.hidden=true;retry.textContent="Retry Upload";
-  const entry={row,kind,custom,input,name,link,status,retry,del};
+  const entry={row,input,name,link,status,retry,del};
   retry.onclick=()=>{if(entry.failure&&input.files[0])begin(entry,input.files[0])};entries.push(entry);del.type="button";del.textContent="Remove";
-  row.append(kind,custom,input);if(link)row.append(name);else row.append(status,retry);row.append(del);rows.append(row);changed();
+  row.append(input);if(link)row.append(name);else row.append(status,retry);row.append(del);rows.append(row);changed();
   del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();changed();announce("ပူးတွဲ file စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};if(!link){announce("တင်မည့် file ရွေးပေးပါ။");input.click()}else{input.focus();announce("မျှဝေမည့် file link ထည့်ပေးပါ။")}
  }
  for(const [label,link] of [["＋ Add File",false],["＋ Add File Link",true]]){const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>add(link);box.append(btn)}
@@ -158,8 +149,8 @@ export function assetPicker(parent,call,getContext){
   const assets=[];
   for(const e of entries){
    if(e.link?!e.input.value&&!e.name.value:!e.input.files.length)continue;
-   const kind=e.kind.value==="custom"?e.custom.value.trim().normalize("NFC"):e.kind.value;
-   if(!kind||kind.length>60||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(kind)){e.custom.focus();throw Error("category")}
+   // Keep the required API field without asking the user to classify attachments.
+   const kind="File";
    if(e.link){const url=new URL(e.input.value);if(url.protocol!=="https:"||url.username||url.password)throw Error("form");assets.push({name:e.name.value.trim()||url.hostname,kind,url:url.href});continue}
    // Submission only consumes the original upload. Retries require an explicit click.
    await e.pending;if(!e.asset)throw Error("attachmentIncomplete");
@@ -179,7 +170,7 @@ export function showHistory(card,events,call,run){
   details.append(summary);card.append(details);
   if(e.note&&!assigned){const p=document.createElement("p");p.textContent=e.note;details.append(p)}
   (e.assets||[]).forEach((asset,index)=>{const btn=document.createElement("button");btn.type="button";const privateFile=assigned && /^https:\/\/t\.me\/c\/3777809561\/[1-9]\d*$/.test(asset.url||"");
-   btn.textContent=(privateFile?"Download via Bot Chat · ":"")+asset.kind+" · "+asset.name;details.append(btn);btn.onclick=()=>run(async()=>{
+   btn.textContent=(privateFile?"Download via Bot Chat · ":"")+(asset.kind&&asset.kind!=="File"?asset.kind+" · ":"")+asset.name;details.append(btn);btn.onclick=()=>run(async()=>{
    if(privateFile){
     const response=await call({action:"receive_file",event:e.id,index});
     if(!response.delivered)throw Error("fileUnknown");

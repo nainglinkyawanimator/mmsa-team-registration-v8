@@ -1,5 +1,5 @@
 import {announce,waiting} from "./feedback.js?v=workflow-en-3";
-import {assetPicker} from "./task-files.js?v=workflow-en-3";
+import {assetPicker} from "./task-files.js?v=simple-files-1";
 
 export function setupShare(call){
  const form=document.getElementById("shareForm"),open=document.getElementById("openShare");
@@ -29,7 +29,7 @@ export function setupShare(call){
     if(!receipts.has(url))receipts.set(url,crypto.randomUUID());
     status.textContent="Sending to team… "+(sent+1)+" / "+urls.length;
     deliveryStarted=true;
-    await call({action:"share",id:receipts.get(url),title,note,url,kind:assets.find(a=>a.url===url).kind});sent++;
+    await call({action:"share",id:receipts.get(url),title,note,url});sent++;
    }
    status.textContent="Files sent to team: "+sent+"";
    success=true;form.reset();picker.clear();draft=crypto.randomUUID();receipts.clear();
