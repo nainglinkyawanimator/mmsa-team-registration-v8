@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>MMSA · Team Tasks</title>
+<script>
+// Telegram can retain the menu page across launches. Always request fresh dashboard HTML.
+const dashboard=new URL("./team-tasks-en.html",location.href);
+dashboard.search=location.search;
+dashboard.searchParams.set("view","team");
+dashboard.searchParams.set("launch",Date.now().toString());
+dashboard.hash=location.hash;
+location.replace(dashboard.href);
+</script></head><body>Opening Team Tasks…</body></html>

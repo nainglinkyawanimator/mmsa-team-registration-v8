@@ -10,7 +10,7 @@ if(startParam==="team_review" || startParam==="team_members" || startParam==="wo
   const workUrl=new URL(startParam==="team_review" || startParam==="team_members" || taskLink ? "./team-tasks-en.html" : "./work.html",location.href);
   workUrl.search=location.search;
   if(startParam==="team_members" || startParam==="team_review")workUrl.searchParams.set("view","team");
-  workUrl.searchParams.set("layout","review-layout-1");
+  workUrl.searchParams.set("layout",Date.now().toString());
   if(taskLink){workUrl.searchParams.set("task",taskLink[1]);if(startParam.startsWith("due_"))workUrl.searchParams.set("adjust","1")}
   workUrl.hash=location.hash;
   location.replace(workUrl.href);
