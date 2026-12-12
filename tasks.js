@@ -85,6 +85,25 @@ export function initTasks(call){
  const roleFilter=$("taskRole"),memberFilter=$("taskMember");
  const taskRole=t=>t.position?.trim()||"Unspecified Role";
  let linkedTaskId="";
+ const preset=$("datePreset"),from=$("assignedFrom"),to=$("assignedTo");
+ const myanmarDay=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Yangon",year:"numeric",month:"2-digit",day:"2-digit"});
+ const assignedDay=t=>t.created_at?myanmarDay.format(new Date(t.created_at)):"";
+ function dateRange(){
+  const day=myanmarDay.format(new Date());
+  const start=new Date(day+"T00:00:00Z");
+  const iso=d=>d.toISOString().slice(0,10);
+  switch(preset.value){
+   case "today":return [day,day];
+   case "week":{
+    start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);
+    return [iso(start),iso(new Date(+start+6*86400000))];
+   }
+   case "month":return [day.slice(0,7)+"-01",iso(new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)))];
+   case "custom":return [from.value,to.value||from.value];
+   default:return null;
+  }
+ }
+ preset.onchange=from.onchange=to.onchange=()=>{linkedTaskId="";render()};
  function fillRoleFilter(){
   const previous=roleFilter.value;
   const roles=[...new Set([...data.people.map(positionOf),...data.tasks.map(taskRole)])].sort((a,b)=>a.localeCompare(b));
@@ -115,13 +134,29 @@ export function initTasks(call){
  const box=$("taskCards");box.replaceChildren();
  $("workPeriodPanel").hidden=scope==="team";
  $("taskMemberWrap").hidden=$("taskRoleWrap").hidden=scope!=="team";
- const matched=data.tasks.filter(t=>(scope!=="team"||!roleFilter.value||taskRole(t)===roleFilter.value)&&(scope!=="team"||!memberFilter.value||t.assignee_id===memberFilter.value)&&(scope==="team"||t.assignee_id===data.self)&&(!linkedTaskId||t.id===linkedTaskId));
+ const team=scope==="team";
+ $("assignedDates").hidden=!team;
+ $("customDates").hidden=preset.value!=="custom";
+ const range=team?dateRange():null;
+ const result=$("dateResult");
+ result.textContent="";
+ if(range&&(!range[0]||range[1]<range[0])){
+  result.textContent=!range[0]?"Choose From for one day. Add To for a date range.":"To must be on or after From.";
+  return;
+ }
+ const matched=data.tasks.filter(t=>(scope!=="team"||!roleFilter.value||taskRole(t)===roleFilter.value)&&(scope!=="team"||!memberFilter.value||t.assignee_id===memberFilter.value)&&(scope==="team"||t.assignee_id===data.self)&&(!linkedTaskId||t.id===linkedTaskId)).filter(t=>{
+  if(!range)return true;
+  const day=assignedDay(t);
+  return day>=range[0]&&day<=range[1];
+ });
+ if(range)result.textContent=[...new Set(range)].join(" – ")+" · "+matched.length+(matched.length===1?" task":" tasks");
  if(!matched.length)text(box,"p","No matching tasks.");
  for(const t of matched)box.append(taskCard(t));
  }
  function taskCard(t){
  const card=document.createElement("article");card.className="entry";card.dataset.taskId=t.id;
- text(card,"h3",[t.project,t.title].filter(Boolean).join(" · "));text(card,"p",[t.person,t.position,labels[t.status],date(t)].filter(Boolean).join(" · "));
+ text(card,"h3",[t.project,t.title].filter(Boolean).join(" · "));text(card,"p",[t.person,t.position,labels[t.status],date(t)&&"Due "+date(t)].filter(Boolean).join(" · "));
+ if(scope==="team"&&t.created_at)text(card,"small","Assigned "+assignedDay(t));
  if(t.deadline&&Date.parse(t.deadline)<Date.now()&&!["approved","cancelled"].includes(t.status))text(card,"strong","Overdue");
  if(t.description)text(card,"p","Deliverable — "+t.description);
  if(t.prerequisite)text(card,"p","Prerequisite — "+t.prerequisite+" · "+labels[t.prerequisite_status]);

@@ -52,6 +52,8 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 .taskHistory div { max-height:min(28vh,210px); overflow:auto; overscroll-behavior:contain }
 .taskHistory button { display:block; text-align:left; color:inherit; background:transparent; border-radius:4px; border-top:1px solid #889c9444; white-space:pre-wrap; overflow-wrap:anywhere; min-height:42px; padding:6px }
 .taskHistory button:is(:hover,:focus-visible) { background:var(--tg-theme-bg-color,#fff); outline:2px solid var(--tg-theme-button-color,#15674f); outline-offset:-2px }
+#dateResult { margin:8px 0; font-size:14px }
+#customDates input { min-width:0; width:100% }
 </style></head><body><main><p id="appStatus" role="status" aria-live="polite" aria-atomic="true" data-state="busy">Opening app…</p><header><p>MMSA Team Management</p><div class="workTitle"><h1>Daily Work Log</h1>
 <button id="screen" type="button" hidden aria-label="Full Screen" aria-pressed="false">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -68,7 +70,12 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <label>Assignee Role<select id="assigneePosition" required></select></label>
 <label>Assignee<select name="person" required></select></label><label>Due Date<input name="deadline" type="date" required></label><label>Due Time (Myanmar Time)<input name="deadlineTime" type="time" step="60" required></label>
 <button type="submit">Assign Task</button></form>
-<div id="taskList" hidden><label id="taskRoleWrap" hidden>Filter by Role<select id="taskRole"><option value="">All Roles</option></select></label><label id="taskMemberWrap" hidden>Team Member<select id="taskMember"><option value="">All Members</option></select></label><div id="taskCards"></div></div></section>
+<div id="taskList" hidden><label id="taskRoleWrap" hidden>Filter by Role<select id="taskRole"><option value="">All Roles</option></select></label><label id="taskMemberWrap" hidden>Team Member<select id="taskMember"><option value="">All Members</option></select></label><div id="assignedDates" hidden>
+<label>Assigned Date (Myanmar Time)<select id="datePreset">
+<option value="">All Dates</option><option value="today">Today</option><option value="week">This Week</option><option value="month">This Month</option><option value="custom">Custom Date</option>
+</select></label>
+<div id="customDates" class="row" hidden><label>From<input type="date" id="assignedFrom"></label><label>To (optional)<input type="date" id="assignedTo"></label></div>
+<p id="dateResult" role="status"></p></div><div id="taskCards"></div></div></section>
 <div id="workspace" hidden><section id="workPeriodPanel"><h2>Work Sessions</h2><p id="current"></p><div class="row"><button id="live"></button><button id="manual">Enter Time Manually</button></div>
 <form id="editor" hidden><h3 id="formTitle"></h3><fieldset id="fields" style="border:0;padding:0;margin:0">
 <div id="planning"><label>Assigned Task<select id="workTask"></select></label><label>Continue Previous Work<select id="previous"></select></label>
@@ -80,4 +87,4 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <div id="production"><label>New Footage Completed</label><div class="row"><label>Minutes<input id="minutes" type="number" min="0" step="1" value="0"></label><label>Seconds<input id="seconds" type="number" min="0" max="59" step="1" value="0"></label></div></div>
 <div id="finalDuration"><label>Final Video Duration</label><div class="row"><label>Minutes<input id="fm" type="number" min="0" step="1"></label><label>Seconds<input id="fs" type="number" min="0" max="59" step="1"></label></div></div></div>
 <div class="row"><button id="save" type="submit">Save</button><button id="cancel" type="button">Close</button></div></fieldset></form></section>
-<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=compact-1"></script></body></html>
+<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=dates-1"></script></body></html>
