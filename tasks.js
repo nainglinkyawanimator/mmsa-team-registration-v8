@@ -188,7 +188,7 @@ export function initTasks(call){
   positionSelect.value=positions.includes(previousPosition)?previousPosition:positions.length===1?positions[0]:"";
   fillPeople(previousPerson);
  }
- $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;fillPositions();f.prerequisite.replaceChildren(new Option("None",""));data.tasks.filter(t=>t.status!=="cancelled").forEach(t=>f.prerequisite.add(new Option([t.project,t.title,t.person].filter(Boolean).join(" · "),t.id)));f.deadline.min=today;form.hidden=false;$("taskList").hidden=true;return "Ready to assign a task."});
+ $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;fillPositions();f.deadline.min=today;form.hidden=false;$("taskList").hidden=true;return "Ready to assign a task."});
  const submit=form.querySelector('button[type="submit"]');
  const notice=document.createElement("p");
  notice.setAttribute("role","status");
