@@ -103,7 +103,9 @@ export function initTasks(call){
    default:return null;
   }
  }
- preset.onchange=from.onchange=to.onchange=()=>{linkedTaskId="";render()};
+ const statusFilter=$("taskStatus");
+ for(const [value,label] of Object.entries(labels))statusFilter.add(new Option(label,value));
+ statusFilter.onchange=preset.onchange=from.onchange=to.onchange=()=>{linkedTaskId="";render()};
  function fillRoleFilter(){
   const previous=roleFilter.value;
   const roles=[...new Set([...data.people.map(positionOf),...data.tasks.map(taskRole)])].sort((a,b)=>a.localeCompare(b));
@@ -144,12 +146,17 @@ export function initTasks(call){
   result.textContent=!range[0]?"Choose From for one day. Add To for a date range.":"To must be on or after From.";
   return;
  }
- const matched=data.tasks.filter(t=>(scope!=="team"||!roleFilter.value||taskRole(t)===roleFilter.value)&&(scope!=="team"||!memberFilter.value||t.assignee_id===memberFilter.value)&&(scope==="team"||t.assignee_id===data.self)&&(!linkedTaskId||t.id===linkedTaskId)).filter(t=>{
+ const matched=data.tasks.filter(t=>{
+  if(linkedTaskId && t.id!==linkedTaskId)return false;
+  if(!team)return t.assignee_id===data.self;
+  if(roleFilter.value && taskRole(t)!==roleFilter.value)return false;
+  if(memberFilter.value && t.assignee_id!==memberFilter.value)return false;
+  if(statusFilter.value && t.status!==statusFilter.value)return false;
   if(!range)return true;
   const day=assignedDay(t);
   return day>=range[0]&&day<=range[1];
  });
- if(range)result.textContent=[...new Set(range)].join(" – ")+" · "+matched.length+(matched.length===1?" task":" tasks");
+ if(team)result.textContent=(range?[...new Set(range)].join(" – ")+" · ":"")+matched.length+(matched.length===1?" task":" tasks");
  if(!matched.length)text(box,"p","No matching tasks.");
  for(const t of matched)box.append(taskCard(t));
  }
