@@ -305,6 +305,7 @@ export function initTasks(call){
  }
  $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;fillPositions();f.deadline.min=today;form.hidden=false;$("taskList").hidden=true;return "Ready to assign a task."});
  const submit=form.querySelector('button[type="submit"]');
+ const nextButton=$("assignNext");
  const requirement=document.createElement("p");
  requirement.id="fileRequirement";
  requirement.setAttribute("role","status");
@@ -314,7 +315,7 @@ export function initTasks(call){
  let assigning=false;
  function checkFiles(){
   const ready=assignedFiles.ready();
-  submit.disabled=assigning||!ready;
+  nextButton.disabled=submit.disabled=assigning||!ready;
   requirement.textContent=ready?"":"Add File နဲ့ Upload ပြီးအောင် စောင့်ပါ သို့မဟုတ် Add File Link မှာ HTTPS Link ထည့်ပါ။ မသုံးတဲ့ အကွက်ကို Remove နှိပ်ပါ။";
   requirement.hidden=ready;
   return ready;
@@ -336,22 +337,39 @@ export function initTasks(call){
    message.textContent=notice.textContent;announce(notice.textContent,"error");invalid[0].focus();invalid[0].reportValidity();return;
   }
   const fields=Object.fromEntries(new FormData(form));
-  assigning=true;submit.disabled=true;
+  const again=e.submitter===nextButton;
+  const pressed=again?nextButton:submit;
+  const original=pressed.textContent;
+  const assignee=form.elements.person.selectedOptions[0].textContent;
+  let continued=false;
+  assigning=true;checkFiles();
   try{
    await run(async()=>{
-    submit.textContent="Please wait…";notice.textContent="Verifying attachments…";
+    pressed.textContent="Please wait…";notice.textContent="Verifying attachments…";
     if(Date.parse(fields.deadline+"T"+fields.deadlineTime+":00+06:30")<=Date.now())throw Error("pastDue");
     const assets=await assignedFiles.collect(call,requestId,"assign");
     if(!assets.length)throw Error("fileRequired");
     notice.textContent="Saving task…";
     const r=await call({action:"assign",id:requestId,assets,...fields});
-    requestId=crypto.randomUUID();assignedFiles.clear();form.reset();form.hidden=true;scope="team";$("taskList").hidden=false;
+    requestId=crypto.randomUUID();assignedFiles.clear();
+    if(again){
+     form.elements.person.value="";
+     continued=true;
+     const summary=assignee+" · "+feedback(r);
+     try{await refresh();fillPositions()}catch{return summary+" Refresh to update the task list."}
+     return summary+" Choose the next assignee and file.";
+    }
+    form.reset();form.hidden=true;scope="team";$("taskList").hidden=false;
     try{await refresh()}catch{return "Task saved. စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}
     return feedback(r);
    });
-   if(form.hidden){notice.textContent="";message.scrollIntoView({block:"center"})}
+   if(continued){
+    notice.textContent="";
+    form.elements.person.focus({preventScroll:true});
+    positionSelect.scrollIntoView({block:"center"});
+   }else if(form.hidden){notice.textContent="";message.scrollIntoView({block:"center"})}
    else{notice.textContent=message.textContent;notice.scrollIntoView({block:"center"})}
-  }finally{assigning=false;checkFiles();submit.textContent="Assign Task"}
+  }finally{assigning=false;checkFiles();pressed.textContent=original}
  };
  return {fillPicker,async enable(isAdmin,day){admin=isAdmin;today=day;$("mineTasks").hidden=admin;$("openShare").hidden=$("teamTasks").hidden=$("assignTask").hidden=!admin;if(!loaded){loaded=true;await refresh().then(()=>{const params=new URLSearchParams(location.search);
  if(params.get("view")==="team"&&admin){
