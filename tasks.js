@@ -167,7 +167,8 @@ export function initTasks(call){
  if(t.deadline&&Date.parse(t.deadline)<Date.now()&&!["approved","cancelled"].includes(t.status))text(card,"strong","Overdue");
  if(t.description)text(card,"p","Deliverable — "+t.description);
  if(t.prerequisite)text(card,"p","Prerequisite — "+t.prerequisite+" · "+labels[t.prerequisite_status]);
- if(t.note && t.note!==t.description)text(card,"p",t.note);
+ if(t.status==="cancelled"&&t.note)text(card,"p","Cancellation Reason — "+t.note);
+ else if(t.note && t.note!==t.description)text(card,"p",t.note);
  deadlineControls(card,t,data,body=>run(async()=>{const result=await call(body);try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)}));
  showHistory(card,t.events,call,run);
  const next=t.status==="submitted"&&admin?["approved","revision"]:t.assignee_id===data.self?(actions[t.status]||[]):[];
@@ -179,6 +180,32 @@ export function initTasks(call){
  const operationId=crypto.randomUUID();
  for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=supplement&&status==="submitted"?"Add to Submission":verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";card.append(btn);
  btn.onclick=()=>run(async()=>{const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(supplement&&status==="submitted"&&!assets.length)return "ထပ်တင်မည့် file ကို အရင်ရွေးပါ။";if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,note:value,operationId,assets,attachToSubmission:supplement&&status==="submitted"});try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
+ if(admin&&["assigned","accepted","in_progress","blocked","submitted","revision"].includes(t.status)){
+  const open=document.createElement("button");
+  open.type="button";open.className="cancelAction";open.textContent="Cancel Task";
+  const dialog=document.createElement("form");
+  dialog.className="cancelForm";dialog.hidden=true;
+  dialog.innerHTML='<strong>Cancel this task?</strong><p></p><label>Cancellation Reason<textarea required maxlength="800"></textarea></label><p>အကြောင်းရင်းကို Group နဲ့ သက်ဆိုင်သူရဲ့ Private Chat မှာ ပို့ပါမယ်။</p><div class="row"><button type="button">Keep Task</button><button type="submit">Confirm Cancel</button></div>';
+  dialog.querySelector("p").textContent=[t.project,t.title,t.person].filter(Boolean).join(" · ");
+  const reason=dialog.querySelector("textarea");
+  const cancelId=crypto.randomUUID();
+  open.onclick=()=>{open.hidden=true;dialog.hidden=false;reason.focus()};
+  dialog.querySelector("button").onclick=()=>{dialog.hidden=true;open.hidden=false;open.focus()};
+  reason.oninput=()=>reason.setCustomValidity("");
+  dialog.onsubmit=e=>{
+   e.preventDefault();
+   const note=reason.value.trim();
+   if(!note){reason.setCustomValidity("Enter a reason.");reason.reportValidity();return}
+   run(async()=>{
+    const result=await call({action:"transition",id:t.id,previous:t.status,next:"cancelled",operationId:cancelId,confirmCancel:true,note});
+    dialog.hidden=true;
+    const saved=result.deliveryFailed?"Task cancelled. Private message failed.":"Task cancelled.";
+    try{await refresh()}catch{return saved+" Refresh the task list."}
+    return saved;
+   });
+  };
+  card.append(open,dialog);
+ }
  return card;
  }
  let checking=false;

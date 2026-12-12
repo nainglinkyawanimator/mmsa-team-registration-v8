@@ -54,6 +54,9 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 .taskHistory button:is(:hover,:focus-visible) { background:var(--tg-theme-bg-color,#fff); outline:2px solid var(--tg-theme-button-color,#15674f); outline-offset:-2px }
 #dateResult { margin:8px 0; font-size:14px }
 #customDates input { min-width:0; width:100% }
+.cancelAction { margin-top:10px; background:transparent; color:var(--tg-theme-destructive-text-color,#c33333); border:1px solid currentColor }
+.cancelForm { margin-top:10px; padding:12px; border:1px solid #bf4141; border-radius:10px }
+.cancelForm button[type=submit] { background:#ae2828; color:white }
 </style></head><body><main><p id="appStatus" role="status" aria-live="polite" aria-atomic="true" data-state="busy">Opening app…</p><header><p>MMSA Team Management</p><div class="workTitle"><h1>Daily Work Log</h1>
 <button id="screen" type="button" hidden aria-label="Full Screen" aria-pressed="false">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -88,4 +91,4 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <div id="production"><label>New Footage Completed</label><div class="row"><label>Minutes<input id="minutes" type="number" min="0" step="1" value="0"></label><label>Seconds<input id="seconds" type="number" min="0" max="59" step="1" value="0"></label></div></div>
 <div id="finalDuration"><label>Final Video Duration</label><div class="row"><label>Minutes<input id="fm" type="number" min="0" step="1"></label><label>Seconds<input id="fs" type="number" min="0" max="59" step="1"></label></div></div></div>
 <div class="row"><button id="save" type="submit">Save</button><button id="cancel" type="button">Close</button></div></fieldset></form></section>
-<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=status-1"></script></body></html>
+<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=cancel-1"></script></body></html>
