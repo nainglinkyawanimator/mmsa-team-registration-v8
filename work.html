@@ -61,6 +61,10 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 .manualDialog { width:min(420px,92vw); border:0; border-radius:14px; padding:18px; color:inherit; background:var(--tg-theme-bg-color,#fff) }
 .manualDialog::backdrop { background:#0007 }
 .manualDialog button:first-child { background:transparent; border:1px solid currentColor; color:inherit }
+#assignmentFiles { margin-top:12px }
+#assignmentFiles fieldset { margin:0; min-inline-size:0; border:1px solid #889c9480; border-radius:10px; padding:10px }
+#assignmentFiles fieldset > button { margin-top:6px }
+#assignFinish { margin-top:10px }
 #assignNext { margin-top:8px; background:#147454; color:white }
 #nextHelp { display:block; margin-top:6px; line-height:1.6 }
 </style></head><body><main><p id="appStatus" role="status" aria-live="polite" aria-atomic="true" data-state="busy">Opening app…</p><header><p>MMSA Team Management</p><div class="workTitle"><h1>Daily Work Log</h1>
@@ -73,16 +77,19 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <div class="row"><button type="button" id="mineTasks">My Tasks</button><button type="button" id="teamTasks" hidden>Team Tasks</button><button type="button" id="assignTask" hidden>Assign Task</button><button type="button" id="openShare" hidden>Share Files with Team</button></div>
 <p id="taskMessage" role="status"></p>
 <form id="shareForm" hidden><fieldset><legend>Share Files with Team</legend><label>Title<input required name="shareTitle" maxlength="160"></label><label>File Instructions<textarea name="note" maxlength="700"></textarea></label><div class="shareFiles"></div><button type="submit">Send to Team</button></fieldset><p role="status"></p></form>
-<form id="taskForm" hidden><label>Project<input required name="project" maxlength="160"></label>
+<form id="taskForm" hidden>
+<div id="assignmentFiles"></div>
+<label>Assignee Role<select id="assigneePosition" required></select></label>
+<label>Assignee<select name="person" required></select></label>
+<label>Project<input required name="project" maxlength="160"></label>
 <label>Task Name<input required name="title" maxlength="300"></label>
 <label>Deliverable<textarea required name="description" maxlength="600"></textarea></label>
 <label>Note (optional)<textarea name="assignmentNote" maxlength="800" aria-describedby="noteVisibility" placeholder="Special instructions or details"></textarea></label>
 <small id="noteVisibility">Group နဲ့ တာဝန်ခံရဲ့ Private Chat မှာ ဒီ Note ကို မြင်ရပါမယ်။</small>
-<label>Assignee Role<select id="assigneePosition" required></select></label>
-<label>Assignee<select name="person" required></select></label><label>Due Date<input name="deadline" type="date" required></label><label>Due Time (Myanmar Time)<input name="deadlineTime" type="time" step="60" required></label>
-<button type="submit">Assign Task</button>
+<label>Due Date<input name="deadline" type="date" required></label><label>Due Time (Myanmar Time)<input name="deadlineTime" type="time" step="60" required></label>
 <button type="submit" id="assignNext" disabled aria-describedby="nextHelp">Assign &amp; Next</button>
-<small id="nextHelp">လက်ရှိ Task ကို ပို့ပြီး နောက်လူအတွက် Assignee နဲ့ File အသစ် ရွေးပါ။ ကျန်အချက်အလက်တွေ ဆက်ထားပါမယ်။</small></form>
+<small id="nextHelp">လက်ရှိ Task ကို ပို့ပြီး နောက်လူအတွက် Assignee နဲ့ File အသစ် ရွေးပါ။ ကျန်အချက်အလက်တွေ ဆက်ထားပါမယ်။</small>
+<button id="assignFinish" type="submit" disabled>Assign Task</button></form>
 <div id="taskList" hidden><label id="taskRoleWrap" hidden>Filter by Role<select id="taskRole"><option value="">All Roles</option></select></label><label id="taskMemberWrap" hidden>Team Member<select id="taskMember"><option value="">All Members</option></select></label><div id="assignedDates" hidden>
 <label>Status<select id="taskStatus"><option value="">All Statuses</option></select></label>
 <label>Assigned Date (Myanmar Time)<select id="datePreset">
@@ -101,4 +108,4 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <div id="production"><label>New Footage Completed</label><div class="row"><label>Minutes<input id="minutes" type="number" min="0" step="1" value="0"></label><label>Seconds<input id="seconds" type="number" min="0" max="59" step="1" value="0"></label></div></div>
 <div id="finalDuration"><label>Final Video Duration</label><div class="row"><label>Minutes<input id="fm" type="number" min="0" step="1"></label><label>Seconds<input id="fs" type="number" min="0" max="59" step="1"></label></div></div></div>
 <div class="row"><button id="save" type="submit">Save</button><button id="cancel" type="button">Close</button></div></fieldset></form></section>
-<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=assign-next-1"></script></body></html>
+<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=files-first-1"></script></body></html>

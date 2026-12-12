@@ -78,7 +78,17 @@ export function initTasks(call){
  const ownHistory=()=>data.tasks.filter(t=>data.self && t.assigned_by===data.self)
   .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
  for(const field of ["title","description","assignmentNote"])setupHistory(form,field,ownHistory);
- const assignedFiles=assetPicker(form,call,()=>({id:requestId,purpose:"assign"}));form.insertBefore(form.lastElementChild,form.querySelector('button[type="submit"]'));
+ const filesPanel=$("assignmentFiles");
+ const assignedFiles=assetPicker(filesPanel,call,()=>({id:requestId,purpose:"assign"}));
+ function showFiles(){
+  requestAnimationFrame(()=>{
+   if(form.hidden)return;
+   const button=filesPanel.querySelector("fieldset > button");
+   button.focus({preventScroll:true});
+   const top=$("appStatus").getBoundingClientRect().bottom;
+   window.scrollBy({top:filesPanel.getBoundingClientRect().top-top-12,behavior:"instant"});
+  });
+ }
  function available(t){return t.assignee_id===data.self && !["approved","submitted","cancelled"].includes(t.status) && (!t.prerequisite_id||t.prerequisite_status==="approved")}
  function fillPicker(){const old=picker.value;picker.replaceChildren(new Option("None",""));for(const t of data.tasks.filter(available))picker.add(new Option([t.project,t.title].filter(Boolean).join(" · "),t.id));picker.value=old;if(picker.selectedIndex<0)picker.selectedIndex=0}
  picker.onchange=()=>{const t=data.tasks.find(t=>t.id===picker.value);if(t){$("previous").value="";$("project").value=t.project||t.title;$("activity").value=t.title}};
@@ -303,14 +313,14 @@ export function initTasks(call){
   positionSelect.value=positions.includes(previousPosition)?previousPosition:positions.length===1?positions[0]:"";
   fillPeople(previousPerson);
  }
- $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;fillPositions();f.deadline.min=today;form.hidden=false;$("taskList").hidden=true;return "Ready to assign a task."});
- const submit=form.querySelector('button[type="submit"]');
+ $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;fillPositions();f.deadline.min=today;form.hidden=false;$("taskList").hidden=true;showFiles();return "Ready to assign a task."});
+ const submit=$("assignFinish");
  const nextButton=$("assignNext");
  const requirement=document.createElement("p");
  requirement.id="fileRequirement";
  requirement.setAttribute("role","status");
  submit.setAttribute("aria-describedby",requirement.id);
- submit.before(requirement);
+ nextButton.before(requirement);
  form.querySelector("legend").textContent="Project Files (required)";
  let assigning=false;
  function checkFiles(){
@@ -324,7 +334,7 @@ export function initTasks(call){
  checkFiles();
  const notice=document.createElement("p");
  notice.setAttribute("role","status");
- submit.before(notice);
+ nextButton.before(notice);
  form.noValidate=true;
  form.onsubmit=async e=>{
   e.preventDefault();
@@ -365,8 +375,7 @@ export function initTasks(call){
    });
    if(continued){
     notice.textContent="";
-    form.elements.person.focus({preventScroll:true});
-    positionSelect.scrollIntoView({block:"center"});
+    showFiles();
    }else if(form.hidden){notice.textContent="";message.scrollIntoView({block:"center"})}
    else{notice.textContent=message.textContent;notice.scrollIntoView({block:"center"})}
   }finally{assigning=false;checkFiles();pressed.textContent=original}
