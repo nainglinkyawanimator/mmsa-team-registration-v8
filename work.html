@@ -82,10 +82,10 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <p id="taskMessage" role="status"></p>
 <form id="shareForm" hidden><fieldset><legend>Share Files with Team</legend><label>Title<input required name="shareTitle" maxlength="160"></label><label>File Instructions<textarea name="note" maxlength="700"></textarea></label><div class="shareFiles"></div><button type="submit">Send to Team</button></fieldset><p role="status"></p></form>
 <form id="taskForm" hidden>
-<div id="assignmentFiles"></div>
+<label>Project<input required name="project" maxlength="160"></label>
 <label>Assignee Role<select id="assigneePosition" required></select></label>
 <label>Assignee<select name="person" required></select></label>
-<label>Project<input required name="project" maxlength="160"></label>
+<div id="assignmentFiles"></div>
 <label>Task Name<input required name="title" maxlength="300"></label>
 <label>Deliverable<textarea required name="description" maxlength="600"></textarea></label>
 <label>Note (optional)<textarea name="assignmentNote" maxlength="800" aria-describedby="noteVisibility" placeholder="Special instructions or details"></textarea></label>
@@ -112,4 +112,4 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <div id="production"><label>New Footage Completed</label><div class="row"><label>Minutes<input id="minutes" type="number" min="0" step="1" value="0"></label><label>Seconds<input id="seconds" type="number" min="0" max="59" step="1" value="0"></label></div></div>
 <div id="finalDuration"><label>Final Video Duration</label><div class="row"><label>Minutes<input id="fm" type="number" min="0" step="1"></label><label>Seconds<input id="fs" type="number" min="0" max="59" step="1"></label></div></div></div>
 <div class="row"><button id="save" type="submit">Save</button><button id="cancel" type="button">Close</button></div></fieldset></form></section>
-<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=scene-1"></script></body></html>
+<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=project-first-1"></script></body></html>
