@@ -1,3 +1,4 @@
+import {sceneGuard} from "./scene-guard.js?v=1";
 import {announce,waiting} from "./feedback.js?v=workflow-en-3";
 const decimal=new Intl.NumberFormat("my-MM",{maximumFractionDigits:1});
 const endTime=new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true,timeZone:"Asia/Yangon"});
@@ -73,8 +74,9 @@ export function assetPicker(parent,call,getContext,multi=false){
  const box=document.createElement("fieldset"),legend=document.createElement("legend"),rows=document.createElement("div");
  legend.textContent="Attachments";box.append(legend,rows);parent.append(box);
  const entries=[];
+ const guard=multi?sceneGuard(box,entries,call,changed,schedule):null;
  function ready(){
-  return entries.length>0 && entries.every(e=>{
+  return !guard?.blocked() && entries.length>0 && entries.every(e=>{
    if(!e.link)return !!e.input.files.length && !!e.asset && !e.input.disabled;
    try{
     const url=new URL(e.input.value);
@@ -113,11 +115,11 @@ export function assetPicker(parent,call,getContext,multi=false){
    status.textContent="No file selected.";
    input.onchange=()=>{
     const files=Array.from(input.files);
-    entry.asset=null;entry.failure=null;retry.hidden=true;
+    entry.scene=null;entry.waiting=false;entry.asset=null;entry.failure=null;retry.hidden=true;
     if(!files.length||entries.length+files.length-1>25){
      input.value="";
      status.textContent=files.length?"Too many files. Select up to "+(26-entries.length)+" here.":"No file selected.";
-     announce(status.textContent,"error");changed();return;
+     announce(status.textContent,"error");guard?.check();changed();return;
     }
     files.forEach((file,i)=>{
      const target=i?add(false,true):entry;
@@ -125,15 +127,19 @@ export function assetPicker(parent,call,getContext,multi=false){
       const single=new DataTransfer();single.items.add(file);target.input.files=single.files;
      }
      target.job=crypto.randomUUID();
-     schedule(target,file);
+     if(multi&&/\.ctproject$/i.test(file.name.trim())){
+      target.scene=file;target.waiting=true;target.status.textContent="Waiting for project check";
+     }else schedule(target,file);
     });
+    guard?.check();
    };
   }
   const retry=document.createElement("button");retry.type="button";retry.hidden=true;retry.textContent="Retry Upload";
   const entry={row,input,name,link,status,retry,del};
+  if(link&&multi){input.addEventListener("input",guard.check);name.addEventListener("input",guard.check)}
   retry.onclick=()=>{if(entry.failure&&input.files[0])schedule(entry,input.files[0])};entries.push(entry);del.type="button";del.textContent="Remove";
   row.append(input);if(link)row.append(name);else row.append(status,retry);row.append(del);rows.append(row);changed();
-  del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();changed();announce("ပူးတွဲ file စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};if(silent)return entry;if(!link){announce("တင်မည့် file ရွေးပေးပါ။");input.click()}else{input.focus();announce("မျှဝေမည့် file link ထည့်ပေးပါ။")}
+  del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();guard?.check();changed();announce("ပူးတွဲ file စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};if(silent)return entry;if(!link){announce("တင်မည့် file ရွေးပေးပါ။");input.click()}else{input.focus();announce("မျှဝေမည့် file link ထည့်ပေးပါ။")}
  }
  for(const [label,link] of [["＋ Add File",false],["＋ Add File Link",true]]){const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>add(link);box.append(btn)}
  function begin(e,file){
@@ -179,7 +185,7 @@ export function assetPicker(parent,call,getContext,multi=false){
    }
   }).finally(()=>{clock.stop();finish(e.failure?e.status.textContent:"file တင်ပြီးပါပြီ။ စုစုပေါင်း "+clock.elapsed()+" · ဆက်လုပ်နိုင်ပါပြီ။",e.failure?"error":"ready");e.input.disabled=false;remove.disabled=false;e.retry.hidden=!e.failure;changed()});
  }
- return {ready,clear(){entries.length=0;rows.replaceChildren();changed()},async collect(call,id,purpose,channelLinks=false){
+ return {ready,showConflicts:guard?.show,clear(){entries.length=0;rows.replaceChildren();guard?.check();changed()},async collect(call,id,purpose,channelLinks=false){
   const assets=[];
   for(const e of entries){
    if(e.link?!e.input.value&&!e.name.value:!e.input.files.length)continue;
