@@ -1,8 +1,8 @@
 import {timePicker,localStamp} from "./time12.js?v=1";
 import {announce,waiting} from "./feedback.js?v=workflow-en-3";
-import {setupShare} from "./share.js?v=ampm-1";
+import {setupShare} from "./share.js?v=multi-1";
 import {deadlineControls} from "./deadlines.js?v=ampm-1";
-import {assetPicker,showHistory} from "./task-files.js?v=ampm-1";
+import {assetPicker,showHistory} from "./task-files.js?v=multi-1";
 const labels={assigned:"Assigned",accepted:"Accepted",in_progress:"In Progress",blocked:"Blocked",submitted:"Pending Review",revision:"Changes Requested",approved:"Approved",cancelled:"Cancelled"};
 const actions={assigned:["accepted","blocked"],accepted:["in_progress","blocked"],in_progress:["submitted","blocked"],blocked:["in_progress"],revision:["in_progress","blocked"]};
 const verbs={accepted:"Accept",in_progress:"Start Task",blocked:"Request Help",submitted:"Submit for Review",approved:"Approve",revision:"Request Changes"};
@@ -81,7 +81,7 @@ export function initTasks(call){
   .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
  for(const field of ["title","description","assignmentNote"])setupHistory(form,field,ownHistory);
  const filesPanel=$("assignmentFiles");
- const assignedFiles=assetPicker(filesPanel,call,()=>({id:requestId,purpose:"assign"}));
+ const assignedFiles=assetPicker(filesPanel,call,()=>({id:requestId,purpose:"assign"}),true);
  function showFiles(){
   requestAnimationFrame(()=>{
    if(form.hidden)return;

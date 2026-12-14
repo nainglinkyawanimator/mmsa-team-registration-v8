@@ -69,7 +69,7 @@ async function desktopUpload(file,context,clock,job,call){
  for(;;){const {value,done}=await stream.read();if(done)break;buffer+=value;const lines=buffer.split("\n");buffer=lines.pop();for(const line of lines)parse(line)}
  parse(buffer);if(!url)throw Error("archiveUnknown");return url;
 }
-export function assetPicker(parent,call,getContext){
+export function assetPicker(parent,call,getContext,multi=false){
  const box=document.createElement("fieldset"),legend=document.createElement("legend"),rows=document.createElement("div");
  legend.textContent="Attachments";box.append(legend,rows);parent.append(box);
  const entries=[];
@@ -85,21 +85,55 @@ export function assetPicker(parent,call,getContext){
  function changed(){box.dispatchEvent(new Event("attachmentschange",{bubbles:true}))}
  box.addEventListener("input",changed);
  box.addEventListener("change",changed);
- function add(link){
+ let queue=Promise.resolve();
+ if(multi){
+  const tip=document.createElement("small");
+  tip.textContent="Select multiple files with Ctrl or Shift · Up to 25 files and links per task";
+  rows.before(tip);
+ }
+ function schedule(e,file){
+  if(!multi)return begin(e,file);
+  e.asset=null;e.failure=null;e.retry.hidden=true;e.input.disabled=true;
+  e.status.textContent=file.name+" · Queued";
+  changed();
+  queue=queue.then(()=>{
+   if(!entries.includes(e))return;
+   begin(e,file);
+   return e.pending;
+  });
+ }
+ function add(link,silent=false){
   if(entries.length>=25){announce("file ၂၅ ခုအထိသာ တွဲနိုင်ပါတယ်။","error");return}
   const row=document.createElement("div"),input=document.createElement("input"),del=document.createElement("button");
   input.type=link?"url":"file";input.placeholder="https://…";input.setAttribute("aria-label",link?"file link":"Choose File");
   const name=document.createElement("input");name.placeholder="File Name";name.maxLength=180;
   const status=document.createElement("p");status.setAttribute("role","status");
-  if(!link){status.textContent="No file selected.";input.onchange=()=>{
-   const file=input.files[0];
-   if(file){entry.job=crypto.randomUUID();begin(entry,file)}else status.textContent="No file selected.";
-  }}
+  if(!link){
+   input.multiple=multi;
+   status.textContent="No file selected.";
+   input.onchange=()=>{
+    const files=Array.from(input.files);
+    entry.asset=null;entry.failure=null;retry.hidden=true;
+    if(!files.length||entries.length+files.length-1>25){
+     input.value="";
+     status.textContent=files.length?"Too many files. Select up to "+(26-entries.length)+" here.":"No file selected.";
+     announce(status.textContent,"error");changed();return;
+    }
+    files.forEach((file,i)=>{
+     const target=i?add(false,true):entry;
+     if(files.length>1){
+      const single=new DataTransfer();single.items.add(file);target.input.files=single.files;
+     }
+     target.job=crypto.randomUUID();
+     schedule(target,file);
+    });
+   };
+  }
   const retry=document.createElement("button");retry.type="button";retry.hidden=true;retry.textContent="Retry Upload";
   const entry={row,input,name,link,status,retry,del};
-  retry.onclick=()=>{if(entry.failure&&input.files[0])begin(entry,input.files[0])};entries.push(entry);del.type="button";del.textContent="Remove";
+  retry.onclick=()=>{if(entry.failure&&input.files[0])schedule(entry,input.files[0])};entries.push(entry);del.type="button";del.textContent="Remove";
   row.append(input);if(link)row.append(name);else row.append(status,retry);row.append(del);rows.append(row);changed();
-  del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();changed();announce("ပူးတွဲ file စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};if(!link){announce("တင်မည့် file ရွေးပေးပါ။");input.click()}else{input.focus();announce("မျှဝေမည့် file link ထည့်ပေးပါ။")}
+  del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();changed();announce("ပူးတွဲ file စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};if(silent)return entry;if(!link){announce("တင်မည့် file ရွေးပေးပါ။");input.click()}else{input.focus();announce("မျှဝေမည့် file link ထည့်ပေးပါ။")}
  }
  for(const [label,link] of [["＋ Add File",false],["＋ Add File Link",true]]){const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>add(link);box.append(btn)}
  function begin(e,file){
