@@ -77,6 +77,40 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 .revisionSummary {border-left:4px solid #de9133;white-space:pre-wrap}
 .revisionDue label {margin-top:0}
 .revisionDue legend {font-weight:600}
+#pendingCount,#resetTasks {display:none}
+@media(min-width:640px){
+ .taskFilters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:end}
+ #assignedDates {display:contents}
+ #customDates,.taskCounts {grid-column:1/-1}
+}
+@media(min-width:900px){
+ .taskFilters {grid-template-columns:repeat(4,minmax(0,1fr));font-size:15px}
+ .taskFilters label {line-height:1.5}
+ .taskFilters select {height:44px;min-height:44px}
+ .taskCounts {display:flex;align-items:center;gap:14px;margin:6px 0;font-size:14px}
+ #pendingCount {display:inline;font-weight:600}
+ #resetTasks {display:block;margin-left:auto;width:auto;min-height:36px;background:transparent;color:inherit;text-decoration:underline;padding:4px}
+ .taskTable {width:100%;table-layout:fixed;border-collapse:collapse;text-align:left}
+ .taskTable th,.taskSummary td {padding:11px 9px;font-size:14px;line-height:1.65;overflow-wrap:anywhere;border-bottom:1px solid #889c9450}
+ .taskTable th {background:var(--tg-theme-secondary-bg-color,#eef3f1);font-weight:600}
+ .taskTable th:nth-child(1){width:22%}
+ .taskTable th:nth-child(2){width:19%}
+ .taskTable th:nth-child(3){width:18%}
+ .taskTable th:nth-child(4){width:17%}
+ .taskTable th:nth-child(5){width:14%}
+ .taskTable th small,.taskSummary small {display:block;font-size:13px;font-weight:400;opacity:.8}
+ .taskSummary .filePreview {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .taskSummary button {font-size:14px;padding:4px;min-height:36px;font-weight:600}
+ .taskSummary.expanded,.taskSummary:hover {background:#589c9314}
+ .taskDetail>td {padding:0 16px;border-left:3px solid var(--tg-theme-button-color,#15674f)}
+ .taskDetail .entry {border-top:0}
+ .taskBadge {display:inline-block;border-radius:7px;font-size:13px;font-weight:600;line-height:1.5;padding:4px 8px;background:#e9edf3;color:#36455a}
+ .taskBadge:is([data-status=accepted],[data-status=in_progress]){color:#164e88;background:#deefff}
+ .taskBadge[data-status=approved]{color:#106143;background:#d9f6e8}
+ .taskBadge[data-status=submitted]{color:#784605;background:#fff0c7}
+ .taskBadge:is([data-status=revision],[data-status=blocked]){color:#972e2b;background:#ffe4e2}
+ .taskSummary .late {color:var(--tg-theme-destructive-text-color,#bb3232);opacity:1;font-weight:600}
+}
 </style></head><body><main><p id="appStatus" role="status" aria-live="polite" aria-atomic="true" data-state="busy">Opening app…</p><header><p>MMSA Team Management</p><div class="workTitle"><h1>Daily Work Log</h1>
 <button id="screen" type="button" hidden aria-label="Full Screen" aria-pressed="false">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -100,13 +134,13 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <button type="submit" id="assignNext" disabled aria-describedby="nextHelp">Assign &amp; Next</button>
 <small id="nextHelp">လက်ရှိ Task ကို ပို့ပြီး နောက်လူအတွက် Assignee နဲ့ File အသစ် ရွေးပါ။ ကျန်အချက်အလက်တွေ ဆက်ထားပါမယ်။</small>
 <button id="assignFinish" type="submit" disabled>Assign Task</button></form>
-<div id="taskList" hidden><label id="taskRoleWrap" hidden>Filter by Role<select id="taskRole"><option value="">All Roles</option></select></label><label id="taskMemberWrap" hidden>Team Member<select id="taskMember"><option value="">All Members</option></select></label><div id="assignedDates" hidden>
+<div id="taskList" hidden><div class="taskFilters"><label id="taskRoleWrap" hidden>Filter by Role<select id="taskRole"><option value="">All Roles</option></select></label><label id="taskMemberWrap" hidden>Team Member<select id="taskMember"><option value="">All Members</option></select></label><div id="assignedDates" hidden>
 <label>Status<select id="taskStatus"><option value="">All Statuses</option></select></label>
 <label>Assigned Date (Myanmar Time)<select id="datePreset">
 <option value="">All Dates</option><option value="today">Today</option><option value="week">This Week</option><option value="month">This Month</option><option value="custom">Custom Date</option>
 </select></label>
 <div id="customDates" class="row" hidden><label>From<input type="date" id="assignedFrom"></label><label>To (optional)<input type="date" id="assignedTo"></label></div>
-<p id="dateResult" role="status"></p></div><div id="taskCards"></div></div></section>
+<div class="taskCounts"><p id="dateResult" role="status"></p><span id="pendingCount"></span><button type="button" id="resetTasks">Reset Filters</button></div></div></div><div id="taskCards"></div></div></section>
 <div id="workspace" hidden><section id="workPeriodPanel"><h2>Work Sessions</h2><p id="current"></p><div class="row"><button id="live"></button><button id="manual">Enter Time Manually</button></div>
 <form id="editor" hidden><h3 id="formTitle"></h3><fieldset id="fields" style="border:0;padding:0;margin:0">
 <div id="planning"><label>Assigned Task<select id="workTask"></select></label><label>Continue Previous Work<select id="previous"></select></label>
@@ -118,4 +152,4 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <div id="production"><label>New Footage Completed</label><div class="row"><label>Minutes<input id="minutes" type="number" min="0" step="1" value="0"></label><label>Seconds<input id="seconds" type="number" min="0" max="59" step="1" value="0"></label></div></div>
 <div id="finalDuration"><label>Final Video Duration</label><div class="row"><label>Minutes<input id="fm" type="number" min="0" step="1"></label><label>Seconds<input id="fs" type="number" min="0" max="59" step="1"></label></div></div></div>
 <div class="row"><button id="save" type="submit">Save</button><button id="cancel" type="button">Close</button></div></fieldset></form></section>
-<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=approved-1"></script></body></html>
+<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?layout=table-1"></script></body></html>

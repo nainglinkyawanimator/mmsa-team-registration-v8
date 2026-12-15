@@ -1,3 +1,4 @@
+import {taskLayout,fileNames} from "./task-table.js?v=1";
 import {timePicker,localStamp} from "./time12.js?v=1";
 import {announce,waiting} from "./feedback.js?v=workflow-en-3";
 import {setupShare} from "./share.js?v=revision-1";
@@ -100,6 +101,7 @@ export function initTasks(call){
  }
  const roleFilter=$("taskRole"),memberFilter=$("taskMember");
  const taskRole=t=>t.position?.trim()||"Unspecified Role";
+ const layout=taskLayout($("taskCards"),labels,date);
  let linkedTaskId="";
  const preset=$("datePreset"),from=$("assignedFrom"),to=$("assignedTo");
  const myanmarDay=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Yangon",year:"numeric",month:"2-digit",day:"2-digit"});
@@ -148,6 +150,10 @@ export function initTasks(call){
  const label=document.activeElement?.closest("button")?.textContent;
  const finish=waiting((label?label+" · ":"")+"Processing…");message.textContent="Please wait…";try{const result=await fn();message.textContent=result||"Done.";finish(message.textContent)}catch(e){message.textContent=({revisionDeadline:"Choose a future revision date and time (Myanmar Time).",alreadyAssigned:"Already Assigned. Check Project Files.",fileRequired:"Attach a project file or HTTPS link first.",attachmentIncomplete:"file တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ file အောက်က အခြေအနေကို စစ်ပါ။ ပြန်တင်လိုမှ «Retry Upload» ကို နှိပ်ပါ။",category:"file အမျိုးအစားအမည်ကို စာလုံး ၆၀ အတွင်း ဖြည့်ပေးပါ။",startBot:"bot chat ကို ဖွင့်ပြီး Start နှိပ်ပါ။ ပြီးရင် file ယူရန် ပြန်နှိပ်ပါ။",copyFailed:"မူရင်း file ကို ပို့မရပါ။ တာဝန်ပေးသူထံ file ပြန်စစ်ခိုင်းပါ။",fileUnknown:"ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ bot chat ထဲ အရင်စစ်ပါ။",fileWait:"ခဏစောင့်ပြီးမှ file ယူရန် ပြန်နှိပ်ပါ။",desktopOffline:"ကွန်ပျူတာမှ Start MMSA Upload ကို ဖွင့်ပေးပါ။",desktopAccount:"ကွန်ပျူတာ Telegram အကောင့်နှင့် အသုံးပြုခွင့် ပြန်စစ်ပေးပါ။",archiveUnknown:"Telegram ဆီ ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ channel ထဲတွင် file ရောက်ပါက စာ link ကို ကူးတွဲပေးပါ။",archiveBusy:"channel သို့ file ပို့နေပါသည်။ ခဏနေ ပြန်စမ်းပေးပါ။",archiveRejected:"channel သို့ file ပို့မရသေးပါ။ ပြန်ကြိုးစားပေးပါ။",pastDue:"နောက်ဆုံးတင်ရမည့် ရက်နှင့်အချိန်ကို ယခုအချိန်ထက် နောက်ကျအောင် ရွေးပေးပါ။",telegram:"Telegram ချိတ်ဆက်ချိန် ကုန်သွားပါပြီ။ ဖြည့်ထားသည့်စာကို ကူးထားပြီး Bot မှ form ပြန်ဖွင့်ပါ။",expired:"တောင်းဆိုထားသည့်အချိန် ကျော်သွားပါပြီ။ မူလအချိန်အတိုင်း ထားမည်ကို ရွေးပြီး အချိန်အသစ် ပြန်တောင်းနိုင်ပါတယ်။",fileSize:"တစ် file ကို ၅၀ MB အထိ တင်နိုင်ပါတယ်။ file ကြီးရင် link ထည့်ပါ။",upload:"file တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။";finish(message.textContent,"error")}finally{panel.inert=false;busy=false}}
  function text(box,tag,value){const el=document.createElement(tag);el.textContent=value;box.append(el)}
+ $("resetTasks").onclick=()=>{
+  linkedTaskId="";roleFilter.value=memberFilter.value=statusFilter.value=preset.value=from.value=to.value="";
+  fillMemberFilter();render();
+ };
  function render(){
  const box=$("taskCards");box.replaceChildren();
  $("workPeriodPanel").hidden=scope==="team";
@@ -157,7 +163,7 @@ export function initTasks(call){
  $("customDates").hidden=preset.value!=="custom";
  const range=team?dateRange():null;
  const result=$("dateResult");
- result.textContent="";
+ result.textContent="";$("pendingCount").textContent="";
  if(range&&(!range[0]||range[1]<range[0])){
   result.textContent=!range[0]?"Choose From for one day. Add To for a date range.":"To must be on or after From.";
   return;
@@ -174,7 +180,12 @@ export function initTasks(call){
  });
  if(team)result.textContent=(range?[...new Set(range)].join(" – ")+" · ":"")+matched.length+(matched.length===1?" task":" tasks");
  if(!matched.length)text(box,"p","No matching tasks.");
- for(const t of matched)box.append(taskCard(t));
+ if(team&&matched.length)$("pendingCount").textContent=matched.filter(t=>t.status==="submitted").length+" Pending Review";
+ layout.layout(matched.map(t=>{
+  const card=taskCard(t);
+  layout.remember(card,t,admin&&t.status==="submitted",linkedTaskId===t.id);
+  return card;
+ }));
  }
  function taskCard(t){
  const card=document.createElement("article");card.className="entry";card.dataset.taskId=t.id;
@@ -182,9 +193,7 @@ export function initTasks(call){
  if(scope==="team"&&t.created_at)text(card,"small","Assigned "+assignedDay(t));
  if(t.deadline&&Date.parse(t.deadline)<Date.now()&&!["approved","cancelled"].includes(t.status))text(card,"strong","Overdue");
  const sources=(t.events||[]).filter(e=>e.status==="assigned").flatMap(e=>e.assets||[]);
- const names=sources.filter(a=>{
-  try{return a.name&&(!a.url||a.name!==new URL(a.url).hostname)}catch{return !!a.name}
- }).map(a=>a.name);
+ const names=fileNames(t);
  if(names.length)text(card,"p",(names.length===1?"Project File — ":"Project Files — ")+names.join(", "));
  else if(sources.length)text(card,"p","Project File — Name unavailable");
  if(t.description)text(card,"p","Deliverable — "+t.description);
@@ -363,7 +372,7 @@ export function initTasks(call){
     if(card.querySelector("form:not([hidden])")||card.contains(document.activeElement)&&document.activeElement.matches("input,textarea,select"))continue;
     const replacement=taskCard(t);
     if(draft&&replacement.querySelector(":scope > textarea"))replacement.querySelector(":scope > textarea").value=draft;
-    card.replaceWith(replacement);
+    layout.replace(card,replacement,t,admin&&t.status==="submitted");
     data.tasks[data.tasks.findIndex(item=>item.id===t.id)]=t;
    }
   }catch{/* Retry on the next visible refresh. */}finally{checking=false}
