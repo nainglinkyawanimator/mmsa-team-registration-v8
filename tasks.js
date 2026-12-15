@@ -203,10 +203,29 @@ export function initTasks(call){
   text(summary,"strong","Revise · "+(revision.assets?.length?revision.assets.map(a=>a.name).join(", "):"All Files"));
   text(summary,"p",revision.note);card.append(summary);
  }
- if(t.status==="cancelled"&&t.note)text(card,"p","Cancellation Reason — "+t.note);
+ if(t.status==="approved"){
+  const info=t.approval;
+  const manual=info?.manual??(t.note==="Manual Approval");
+  const event=[...(t.events||[])].reverse().find(e=>e.status==="approved");
+  const versions=(t.events||[]).filter(e=>e.status==="submitted").length;
+  const at=event?.at?localStamp(new Date(Date.parse(event.at)+23400000).toISOString()):"";
+  text(card,"p",[manual?"Manual Approval":"Approved",!manual&&versions?"V"+versions:"",at].filter(Boolean).join(" · "));
+  if(admin&&info){
+   const state=value=>({sending:"Sending",queued:"Queued",sent:"Sent",failed:"Failed",unknown:"Unconfirmed"})[value]||"Not recorded";
+   text(card,"p","Group · "+state(info.group)+"  /  Private Chat · "+state(info.private));
+   if(["queued","sending"].includes(info.group)||info.private==="sending"){
+    const button=document.createElement("button");button.type="button";button.textContent="Refresh Delivery Status";
+    button.onclick=()=>run(async()=>{await refresh();return "Delivery status updated."});card.append(button);
+   }
+  }
+ }else if(t.status==="cancelled"&&t.note)text(card,"p","Cancellation Reason — "+t.note);
  else if(t.note && (!revising||t.note!==revision.note) && t.note!==t.description && t.note!==instructions)text(card,"p",t.note);
  deadlineControls(card,t,data,body=>run(async()=>{const result=await call(body);try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)}));
  showHistory(card,t.events,call,run);
+ if(linkedTaskId===t.id&&t.status==="approved"){
+  const details=[...card.querySelectorAll("details")].filter(el=>el.querySelector("summary")?.textContent.startsWith("Submission"));
+  if(details.length)details[details.length-1].open=true;
+ }
  const next=t.status==="submitted"&&admin?["approved","revision"]:t.assignee_id===data.self?(actions[t.status]||[]):[];
  const supplement=t.status==="submitted"&&t.assignee_id===data.self;
  if(supplement)next.push("submitted");
@@ -245,7 +264,16 @@ export function initTasks(call){
  if(next.some(s=>["blocked","submitted","revision"].includes(s))){note=document.createElement("textarea");note.placeholder=next.includes("revision")?"Revision note · What needs to change?":"Describe the issue, add a file link, or leave review notes";note.maxLength=800;card.append(note)}
  const resultFiles=next.includes("submitted")?assetPicker(card,call,()=>({id:t.id,purpose:"submit"})):null;
  const operationId=crypto.randomUUID();
- for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=t.status==="revision"&&status==="in_progress"?"Start Revision":supplement&&status==="submitted"?"Add to Submission":verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";card.append(btn);
+ function approvalField(container){
+  const field=document.createElement("label");field.textContent="Approval Note (optional)";
+  const input=document.createElement("textarea");input.maxLength=800;input.placeholder="Private feedback for the assignee";field.append(input);container.append(field);return input;
+ }
+ const approvalInput=next.includes("approved")?approvalField(card):null;
+ if(approvalInput){
+  const scope=card.querySelector(".revisionScope")||duePanel;
+  scope.before(approvalInput.parentElement);
+ }
+ for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=t.status==="revision"&&status==="in_progress"?"Start Revision":supplement&&status==="submitted"?"Add to Submission":verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";if(status==="approved")approvalInput.parentElement.after(btn);else card.append(btn);
  btn.onclick=()=>run(async()=>{
   const revisionFiles=status==="revision"?scopePicker?.():undefined;
   if(revisionFiles&&!revisionFiles.length){card.querySelector(".revisionScope input").focus();return "Select a project file or All Files to revise."}
@@ -257,8 +285,8 @@ export function initTasks(call){
    const due=Date.parse(revisionDeadline+":00+06:30");
    if(!Number.isFinite(due)||due<=Date.now()){duePanel.scrollIntoView({block:"center"});throw Error("revisionDeadline")}
   }
-  const reviewEvent=status==="revision"?[...(t.events||[])].reverse().find(e=>e.status==="submitted")?.id:t.status==="revision"&&status==="in_progress"?revision?.id:undefined;
-  const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(supplement&&status==="submitted"&&!assets.length)return "ထပ်တင်မည့် file ကို အရင်ရွေးပါ။";if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,revisionDeadline,revisionFiles,reviewEvent,note:value,operationId,assets,attachToSubmission:supplement&&status==="submitted"});try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
+  const reviewEvent=(status==="revision"||status==="approved")?[...(t.events||[])].reverse().find(e=>e.status==="submitted")?.id:t.status==="revision"&&status==="in_progress"?revision?.id:undefined;
+  const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(supplement&&status==="submitted"&&!assets.length)return "ထပ်တင်မည့် file ကို အရင်ရွေးပါ။";if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,approvalNote:status==="approved"?approvalInput.value.trim():undefined,revisionDeadline,revisionFiles,reviewEvent,note:value,operationId,assets,attachToSubmission:supplement&&status==="submitted"});try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
  if(admin&&["accepted","in_progress","submitted","revision"].includes(t.status)){
   const open=document.createElement("button");
   open.type="button";open.className="manualApprove";open.textContent="Manual Approve";
@@ -271,13 +299,16 @@ export function initTasks(call){
    const [title,member]=dialog.querySelectorAll("p");
    title.textContent=[t.project,t.title].filter(Boolean).join(" · ");
    member.textContent=[t.person,t.position,labels[t.status]].filter(Boolean).join(" · ");
+   const reasonInput=approvalField(dialog);
+   reasonInput.value=approvalInput?.value||"";
+   dialog.append(dialog.querySelector(".row"));
    const [back,confirm]=dialog.querySelectorAll("button");
    back.onclick=()=>dialog.close();
    dialog.onclose=()=>dialog.remove();
    confirm.onclick=()=>{
     confirm.disabled=true;dialog.close();
     run(async()=>{
-     const result=await call({action:"transition",id:t.id,previous:t.status,next:"approved",manualApprove:true,confirmApprove:true,operationId:approvalId});
+     const result=await call({action:"transition",id:t.id,previous:t.status,next:"approved",manualApprove:true,approvalNote:reasonInput.value.trim(),confirmApprove:true,operationId:approvalId});
      const saved=result.deliveryFailed?"Approved. Private notification failed.":"Task approved manually.";
      try{await refresh()}catch{return saved+" Refresh the task list."}
      return saved;
@@ -435,6 +466,13 @@ export function initTasks(call){
   }finally{assigning=false;checkFiles();pressed.textContent=original}
  };
  return {fillPicker,async enable(isAdmin,day){admin=isAdmin;today=day;$("mineTasks").hidden=admin;$("openShare").hidden=$("teamTasks").hidden=$("assignTask").hidden=!admin;if(!loaded){loaded=true;await refresh().then(()=>{const params=new URLSearchParams(location.search);
+ if(params.get("view")==="next"){
+  const due=t=>t.deadline?Date.parse(t.deadline):Infinity;
+  const upcoming=data.tasks.filter(t=>available(t)&&t.status!=="blocked").sort((a,b)=>due(a)-due(b)||Date.parse(a.created_at)-Date.parse(b.created_at))[0];
+  scope="mine";linkedTaskId=upcoming?.id||"empty";render();
+  if(!upcoming)$("taskCards").textContent="No actionable tasks right now.";
+  $("taskList").hidden=false;requestAnimationFrame(()=>$("taskList").scrollIntoView({block:"start"}));return;
+ }
  if(params.get("view")==="team"&&admin){
   scope="team";render();$("taskList").hidden=false;
   requestAnimationFrame(()=>$("taskList").scrollIntoView({block:"start"}));
