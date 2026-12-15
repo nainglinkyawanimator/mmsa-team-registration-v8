@@ -111,6 +111,24 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
  .taskBadge:is([data-status=revision],[data-status=blocked]){color:#972e2b;background:#ffe4e2}
  .taskSummary .late {color:var(--tg-theme-destructive-text-color,#bb3232);opacity:1;font-weight:600}
 }
+
+@media(min-width:900px){
+ #taskForm {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 14px;align-items:start}
+ #taskForm>* {grid-column:1/-1;min-width:0}
+ #taskForm>label,#taskForm>.assignmentField {grid-column:span 2}
+ #taskForm>.timeGroup,#taskForm label,#taskForm #assignmentFiles,#taskForm>p {margin:0}
+ #taskForm>p:empty {display:none}
+ #taskForm #noteVisibility {grid-column:5/-1;margin-top:-6px}
+ #taskForm>label:has(input[type=date]),#taskForm>.timeGroup,#taskForm>button {grid-column:span 3}
+ #taskForm #nextHelp {order:1;margin-top:-5px}
+ #taskForm textarea {min-height:68px;height:68px}
+ #assignmentFiles fieldset>div>div:has(>input) {display:grid;grid-template-columns:30% minmax(0,1fr) auto auto;gap:8px;align-items:center;border-bottom:1px solid #889c9444;padding:5px 0}
+ #assignmentFiles fieldset>div>div>input {margin:0;min-height:38px;font-size:14px;padding:5px}
+ #assignmentFiles fieldset>div>div>p {font-size:14px;line-height:1.5;overflow-wrap:anywhere;margin:0}
+ #assignmentFiles fieldset>div>div>button {font-size:14px;min-height:36px;padding:4px 10px}
+ #assignmentFiles fieldset>div>div>button:last-child {color:inherit;background:transparent;border:1px solid #889c9499;grid-column:4}
+ #assignmentFiles fieldset>button {width:auto;margin-right:8px;min-height:36px;font-size:14px;padding:4px 16px}
+}
 </style></head><body><main><p id="appStatus" role="status" aria-live="polite" aria-atomic="true" data-state="busy">Opening app…</p><header><p>MMSA Team Management</p><div class="workTitle"><h1>Daily Work Log</h1>
 <button id="screen" type="button" hidden aria-label="Full Screen" aria-pressed="false">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -126,9 +144,9 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 <label>Assignee Role<select id="assigneePosition" required></select></label>
 <label>Assignee<select name="person" required></select></label>
 <div id="assignmentFiles"></div>
-<label>Task Name<input required name="title" maxlength="300"></label>
-<label>Deliverable<textarea required name="description" maxlength="600"></textarea></label>
-<label>Note (optional)<textarea name="assignmentNote" maxlength="800" aria-describedby="noteVisibility" placeholder="Special instructions or details"></textarea></label>
+<div class="assignmentField"><label>Task Name<input required name="title" maxlength="300"></label></div>
+<div class="assignmentField"><label>Deliverable<textarea required name="description" maxlength="600"></textarea></label></div>
+<div class="assignmentField"><label>Note (optional)<textarea name="assignmentNote" maxlength="800" aria-describedby="noteVisibility" placeholder="Special instructions or details"></textarea></label></div>
 <small id="noteVisibility">Group နဲ့ တာဝန်ခံရဲ့ Private Chat မှာ ဒီ Note ကို မြင်ရပါမယ်။</small>
 <label>Due Date<input name="deadline" type="date" required></label><label>Due Time (Myanmar Time)<input name="deadlineTime" type="time" step="60" required></label>
 <button type="submit" id="assignNext" disabled aria-describedby="nextHelp">Assign &amp; Next</button>
