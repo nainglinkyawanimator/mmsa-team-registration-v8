@@ -1,8 +1,8 @@
 import {timePicker,localStamp} from "./time12.js?v=1";
 import {announce,waiting} from "./feedback.js?v=workflow-en-3";
-import {setupShare} from "./share.js?v=scene-1";
+import {setupShare} from "./share.js?v=revision-1";
 import {deadlineControls} from "./deadlines.js?v=ampm-1";
-import {assetPicker,showHistory} from "./task-files.js?v=scene-1";
+import {assetPicker,showHistory} from "./task-files.js?v=revision-1";
 const labels={assigned:"Assigned",accepted:"Accepted",in_progress:"In Progress",blocked:"Blocked",submitted:"Pending Review",revision:"Changes Requested",approved:"Approved",cancelled:"Cancelled"};
 const actions={assigned:["accepted","blocked"],accepted:["in_progress","blocked"],in_progress:["submitted","blocked"],blocked:["in_progress"],revision:["in_progress","blocked"]};
 const verbs={accepted:"Accept",in_progress:"Start Task",blocked:"Request Help",submitted:"Submit for Review",approved:"Approve",revision:"Request Changes"};
@@ -196,19 +196,47 @@ export function initTasks(call){
   card.append(line);
  }
  if(t.prerequisite)text(card,"p","Prerequisite — "+t.prerequisite+" · "+labels[t.prerequisite_status]);
+ const revision=[...(t.events||[])].reverse().find(e=>e.status==="revision");
+ const revising=!!revision&&["revision","in_progress","blocked"].includes(t.status);
+ if(revising){
+  const summary=document.createElement("div");summary.className="revisionSummary";
+  text(summary,"strong","Revise · "+(revision.assets?.length?revision.assets.map(a=>a.name).join(", "):"All Files"));
+  text(summary,"p",revision.note);card.append(summary);
+ }
  if(t.status==="cancelled"&&t.note)text(card,"p","Cancellation Reason — "+t.note);
- else if(t.note && t.note!==t.description && t.note!==instructions)text(card,"p",t.note);
+ else if(t.note && (!revising||t.note!==revision.note) && t.note!==t.description && t.note!==instructions)text(card,"p",t.note);
  deadlineControls(card,t,data,body=>run(async()=>{const result=await call(body);try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)}));
  showHistory(card,t.events,call,run);
  const next=t.status==="submitted"&&admin?["approved","revision"]:t.assignee_id===data.self?(actions[t.status]||[]):[];
  const supplement=t.status==="submitted"&&t.assignee_id===data.self;
  if(supplement)next.push("submitted");
+ let scopePicker;
+ if(next.includes("revision")&&sources.length){
+  const field=document.createElement("fieldset");field.className="revisionScope";
+  text(field,"legend","Request Changes · Files to revise");
+  function box(label){
+   const line=document.createElement("label"),input=document.createElement("input");
+   input.type="checkbox";line.append(input,document.createTextNode(label));field.append(line);return input;
+  }
+  const all=sources.length>1?box("All Files"):null;
+  const choices=sources.map((a,i)=>box(a.name||"File "+(i+1)));
+  if(all){
+   all.onchange=()=>choices.forEach(c=>c.checked=all.checked);
+   for(const c of choices)c.onchange=()=>{all.checked=choices.every(x=>x.checked);all.indeterminate=!all.checked&&choices.some(x=>x.checked)};
+  }else choices[0].checked=true;
+  scopePicker=()=>choices.flatMap((c,i)=>c.checked?[i]:[]);
+  card.append(field);
+ }
  let note;
- if(next.some(s=>["blocked","submitted","revision"].includes(s))){note=document.createElement("textarea");note.placeholder="Describe the issue, add a file link, or leave review notes";note.maxLength=800;card.append(note)}
+ if(next.some(s=>["blocked","submitted","revision"].includes(s))){note=document.createElement("textarea");note.placeholder=next.includes("revision")?"Revision note · What needs to change?":"Describe the issue, add a file link, or leave review notes";note.maxLength=800;card.append(note)}
  const resultFiles=next.includes("submitted")?assetPicker(card,call,()=>({id:t.id,purpose:"submit"})):null;
  const operationId=crypto.randomUUID();
- for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=supplement&&status==="submitted"?"Add to Submission":verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";card.append(btn);
- btn.onclick=()=>run(async()=>{const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(supplement&&status==="submitted"&&!assets.length)return "ထပ်တင်မည့် file ကို အရင်ရွေးပါ။";if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,note:value,operationId,assets,attachToSubmission:supplement&&status==="submitted"});try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
+ for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=t.status==="revision"&&status==="in_progress"?"Start Revision":supplement&&status==="submitted"?"Add to Submission":verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";card.append(btn);
+ btn.onclick=()=>run(async()=>{
+  const revisionFiles=status==="revision"?scopePicker?.():undefined;
+  if(revisionFiles&&!revisionFiles.length){card.querySelector(".revisionScope input").focus();return "Select a project file or All Files to revise."}
+  const reviewEvent=status==="revision"?[...(t.events||[])].reverse().find(e=>e.status==="submitted")?.id:t.status==="revision"&&status==="in_progress"?revision?.id:undefined;
+  const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(supplement&&status==="submitted"&&!assets.length)return "ထပ်တင်မည့် file ကို အရင်ရွေးပါ။";if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,revisionFiles,reviewEvent,note:value,operationId,assets,attachToSubmission:supplement&&status==="submitted"});try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
  if(admin&&["accepted","in_progress","submitted","revision"].includes(t.status)){
   const open=document.createElement("button");
   open.type="button";open.className="manualApprove";open.textContent="Manual Approve";

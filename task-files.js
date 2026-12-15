@@ -206,9 +206,13 @@ export function showHistory(card,events,call,run){
   if(submitted)version++;
   if(assigned&&!e.assets?.length)continue;
   const details=document.createElement("details"),summary=document.createElement("summary");
-  summary.textContent=(assigned?"Task Files":submitted?"Submission · Version "+version:e.status==="revision"?"Revision Notes":"Approved")+(e.assets?.length?" · "+e.assets.length+" attached":"");
+  summary.textContent=(assigned?"Task Files":submitted?"Submission · Version "+version:e.status==="revision"?"Revision Notes":"Approved")+(e.assets?.length?" · "+e.assets.length+(e.status==="revision"?" to revise":" attached"):"");
   details.append(summary);card.append(details);
   if(e.note&&!assigned){const p=document.createElement("p");p.textContent=e.note;details.append(p)}
+  if(e.status==="revision"){
+   if(e.assets?.length){const files=document.createElement("p");files.textContent="Revise · "+e.assets.map(a=>a.name).join(", ");details.append(files)}
+   continue;
+  }
   (e.assets||[]).forEach((asset,index)=>{const btn=document.createElement("button");btn.type="button";const privateFile=assigned && /^https:\/\/t\.me\/c\/3777809561\/[1-9]\d*$/.test(asset.url||"");
    btn.textContent=(privateFile?"Download via Bot Chat · ":"")+(asset.kind&&asset.kind!=="File"?asset.kind+" · ":"")+asset.name;details.append(btn);btn.onclick=()=>run(async()=>{
    if(privateFile){
