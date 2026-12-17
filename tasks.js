@@ -451,7 +451,7 @@ export function initTasks(call){
   positionSelect.value=positions.includes(previousPosition)?previousPosition:positions.length===1?positions[0]:"";
   fillPeople(previousPerson);
  }
- $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;fillPositions();f.deadline.min=today;form.hidden=false;$("taskList").hidden=true;showAssignment(f.project);return "Enter Project and select the assignee, then add files."});
+ $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;fillPositions();f.deadline.min=today;form.hidden=false;$("taskList").hidden=true;showAssignment(f.project);return "Enter Project and select the assignee, then add files."},{topOnly:true});
  const submit=$("assignFinish");
  const nextButton=$("assignNext");
  const requirement=document.createElement("p");
