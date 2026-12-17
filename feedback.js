@@ -4,7 +4,15 @@ let last={kind:"ready",text:"Ready."};
 function paint(){
  const current=Array.from(pending.values()).at(-1)||last;
  bar.dataset.state=current.kind;
- if(bar.textContent!==current.text)bar.textContent=current.text;
+ if(!bar.firstChild || bar.firstChild.nodeType!==3)bar.textContent=current.text;
+ else if(bar.firstChild.data!==current.text)bar.firstChild.data=current.text;
+ let meter=bar.querySelector("progress");
+ if(current.percent==null){meter?.remove();return}
+ if(!meter){
+  meter=document.createElement("progress");meter.max=100;meter.className="uploadMeter";
+  meter.setAttribute("aria-label","Overall upload progress");bar.append(meter);
+ }
+ meter.value=current.percent;
 }
 export function announce(text,kind="ready"){
  last={text,kind};paint();
@@ -17,6 +25,6 @@ export function waiting(text){
   if(message)last={text:message,kind};
   paint();
  };
- finish.update=text=>{if(pending.has(key)){pending.set(key,{text,kind:"busy"});paint()}};
+ finish.update=(text,percent)=>{if(pending.has(key)){pending.set(key,{text,percent,kind:"busy"});paint()}};
  return finish;
 }

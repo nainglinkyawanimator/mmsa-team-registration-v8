@@ -1,32 +1,26 @@
 import {sceneGuard} from "./scene-guard.js?v=1";
-import {announce,waiting} from "./feedback.js?v=workflow-en-3";
-const decimal=new Intl.NumberFormat("my-MM",{maximumFractionDigits:1});
-const endTime=new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true,timeZone:"Asia/Yangon"});
+import {announce,waiting} from "./feedback.js?v=upload-2";
 function duration(ms){
  const seconds=Math.max(0,Math.floor(ms/1000));
- return (seconds>=60?decimal.format(Math.floor(seconds/60))+" min ":"")+decimal.format(seconds%60)+" sec";
+ return (seconds>=60?Math.floor(seconds/60)+" min ":"")+seconds%60+" sec";
 }
 function uploadClock(size,display){
  const start=performance.now();
- let phaseStart=start,label="Preparing Upload",bytes=0,measured=false,lastChange=start,lastText="";
+ let phaseStart=start,lastChange=start,label="Preparing",bytes=0,measured=false,base=0,span=1;
  function draw(){
   const now=performance.now(),elapsed=now-phaseStart;
-  const parts=[label];
-  if(measured){
-   parts.push(decimal.format(Math.floor(bytes*100/size))+"%","Remaining: "+decimal.format((size-bytes)/1e6)+" MB / "+decimal.format(size/1e6)+" MB");
-   if(bytes>0&&elapsed>=1500&&now-lastChange<10000){
-    const rate=bytes/(elapsed/1000);
-    const remaining=Math.ceil((size-bytes)/rate)*1000;
-    parts.push("Time left: "+duration(remaining)+" approx.","ETA: "+endTime.format(Date.now()+remaining)+" approx.");
-   }else parts.push("Measuring upload speed…");
-  }
-  const text=parts.join(" · ");
-  if(text!==lastText){lastText=text;display(text)}
+  const rate=measured&&bytes>0&&elapsed>=1500&&now-lastChange<10000?bytes/elapsed/span:0;
+  const fraction=Math.min(.99,base+span*bytes/(size||1));
+  const left=rate?Math.ceil((1-fraction)*size/rate/1000)*1000:0;
+  display(label,fraction,rate,left);
  }
  const timer=setInterval(draw,1000);
  draw();
  return {
-  stage(next,track=false){label=next;measured=track;phaseStart=lastChange=performance.now();bytes=0;draw()},
+  stage(next,track=false,offset=0,weight=1){
+   label=next;measured=track;base=offset;span=weight;
+   phaseStart=lastChange=performance.now();bytes=0;draw();
+  },
   update(value){if(measured&&value>bytes){bytes=Math.min(size,value);lastChange=performance.now();draw()}},
   elapsed(){return duration(performance.now()-start)},
   stop(){clearInterval(timer)}
@@ -36,10 +30,10 @@ function uploadFile(url,file,clock){
  return new Promise((resolve,reject)=>{
   const xhr=new XMLHttpRequest();
   xhr.open("PUT",url);xhr.setRequestHeader("Content-Type","application/octet-stream");
-  clock.stage("Uploading",true);
+  clock.stage("Uploading",true,0,.5);
   xhr.upload.onprogress=e=>{
    if(!e.lengthComputable)return;
-   if(e.loaded>=e.total)clock.stage("Waiting for server confirmation");
+   if(e.loaded>=e.total)clock.stage("Processing",false,.5);
    else clock.update(file.size*e.loaded/e.total);
   };
   xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(Error("upload"));
@@ -48,7 +42,7 @@ function uploadFile(url,file,clock){
  });
 }
 async function desktopUpload(file,context,clock,job,call){
- clock.stage("Connecting to desktop uploader");
+ clock.stage("Connecting");
  const {ticket}=await call({action:"desktop_ticket",...context});
  let response;
  try{
@@ -58,12 +52,12 @@ async function desktopUpload(file,context,clock,job,call){
   },body:file});
  }catch{throw Error("desktopOffline")}
  if(!response.ok)throw Error(response.status===403?"desktopAccount":response.status===413?"fileSize":"upload");
- clock.stage("Uploading to mmsa_fileserver",true);
+ clock.stage("Uploading",true);
  const stream=response.body.pipeThrough(new TextDecoderStream()).getReader();let buffer="",url="";
  function parse(line){
   if(!line.trim())return;
   const item=JSON.parse(line);if(item.error)throw Error("upload");
-  if(item.percent===100)clock.stage("0 MB left · Waiting for Telegram confirmation");
+  if(item.percent===100)clock.stage("Confirming",false,.99);
   else if(Number.isFinite(item.percent))clock.update(file.size*item.percent/100);
   if(item.url && /^https:\/\/t\.me\/c\/3777809561\/\d+$/.test(item.url))url=item.url;
  }
@@ -84,7 +78,30 @@ export function assetPicker(parent,call,getContext,multi=false){
    }catch{return false}
   });
  }
- function changed(){box.dispatchEvent(new Event("attachmentschange",{bubbles:true}))}
+ let summary;
+ function overview(){
+  const files=entries.filter(e=>!e.link&&e.input.files.length);
+  const done=files.filter(e=>e.asset).length,failed=files.filter(e=>e.failure).length;
+  const active=files.filter(e=>e.upload==="active"),queued=files.filter(e=>e.upload==="waiting").length;
+  const issues=failed?" · Retry: "+failed:"";
+  if(!active.length&&!queued){
+   const text=files.length?done+" of "+files.length+" uploaded"+issues:"Ready.";
+   summary?.(text,failed?"error":"ready");summary=null;return;
+  }
+  summary??=waiting("Uploading…");
+  const total=files.reduce((n,e)=>n+e.input.files[0].size,0);
+  const sent=files.reduce((n,e)=>n+e.input.files[0].size*(e.asset?1:e.fraction||0),0);
+  const pct=Math.min(99,Math.floor(sent*100/(total||1)));
+  const speed=active.reduce((n,e)=>n+(e.rate||0),0);
+  const eta=speed&&!failed&&queued&&!files.some(e=>e.waiting)?
+   " · ~"+duration(Math.ceil((total-sent)/speed/1000)*1000)+" left":"";
+  const count=active.length===1&&!failed&&!files.some(e=>e.waiting)
+   ?"Uploading "+(done+1)+" of "+files.length+" files"
+   :done+" of "+files.length+" uploaded";
+  const label=files.length===1?"Uploading 1 file":count+" · "+pct+"%"+eta+issues;
+  summary.update(label,files.length>1?pct:null);
+ }
+ function changed(){overview();box.dispatchEvent(new Event("attachmentschange",{bubbles:true}))}
  box.addEventListener("input",changed);
  box.addEventListener("change",changed);
  let queue=Promise.resolve();
@@ -96,7 +113,7 @@ export function assetPicker(parent,call,getContext,multi=false){
  function schedule(e,file){
   if(!multi)return begin(e,file);
   e.asset=null;e.failure=null;e.retry.hidden=true;e.input.disabled=true;
-  e.status.textContent=file.name+" · Queued";
+  e.upload=e.status.dataset.upload="waiting";e.fraction=0;e.status.textContent="Waiting";
   changed();
   queue=queue.then(()=>{
    if(!entries.includes(e))return;
@@ -115,7 +132,7 @@ export function assetPicker(parent,call,getContext,multi=false){
    status.textContent="No file selected.";
    input.onchange=()=>{
     const files=Array.from(input.files);
-    entry.scene=null;entry.waiting=false;entry.asset=null;entry.failure=null;retry.hidden=true;
+    entry.fraction=0;entry.upload="";delete status.dataset.upload;entry.scene=null;entry.waiting=false;entry.asset=null;entry.failure=null;retry.hidden=true;
     if(!files.length||entries.length+files.length-1>25){
      input.value="";
      status.textContent=files.length?"Too many files. Select up to "+(26-entries.length)+" here.":"No file selected.";
@@ -144,8 +161,16 @@ export function assetPicker(parent,call,getContext,multi=false){
  for(const [label,link] of [["＋ Add File",false],["＋ Add File Link",true]]){const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>add(link);box.append(btn)}
  function begin(e,file){
   const context=getContext();
-  const finish=waiting("file တင်နေပါတယ်။ ခဏစောင့်ပေးပါ…");
-  const clock=uploadClock(file.size,text=>{e.status.textContent=file.name+" · "+text;finish.update(e.status.textContent)});
+  e.asset=null;e.failure=null;e.upload=e.status.dataset.upload="active";
+  const line=document.createElement("span"),meter=document.createElement("progress");
+  meter.className="uploadMeter";meter.max=100;meter.setAttribute("aria-label",file.name);
+  e.status.replaceChildren(line,meter);
+  const clock=uploadClock(file.size,(label,fraction,rate,left)=>{
+   e.fraction=fraction;e.rate=rate;
+   meter.value=Math.floor(fraction*100);
+   line.textContent=label+" · "+meter.value+"%"+(left?" · ~"+duration(left)+" left":"");
+   overview();
+  });
   e.input.disabled=true;
   const remove=e.del;remove.disabled=true;e.retry.hidden=true;
   e.asset=null;e.failure=null;changed();
@@ -161,20 +186,26 @@ export function assetPicker(parent,call,getContext,multi=false){
      const {path,url}=await call({action:"prepare_file",...context,size:file.size});
      await uploadFile(url,file,clock);e.path=path;e.file=file;e.task=context.id;
     }
-    clock.stage("Preparing file for mmsa_fileserver");
+    clock.stage("Processing",false,.5);
     let transferring=false;
     const sent=await call({action:"archive_file",...context,path:e.path,name,progress:true},(bytes,total)=>{
-     if(!transferring){clock.stage("Uploading to mmsa_fileserver",true);transferring=true}
-     if(total>0&&bytes>=total)clock.stage("0 MB left · Waiting for Telegram confirmation");
+     if(!transferring){clock.stage("Sending",true,.5,.5);transferring=true}
+     if(total>0&&bytes>=total)clock.stage("Confirming",false,.99);
      else clock.update(bytes);
     });
     if(!sent.url)throw Error("archiveRejected");e.channelUrl=sent.url;
     e.asset={name,path:e.path,channel:true};
    }
-   e.status.textContent="✓ Uploaded to mmsa_fileserver · Total time: "+clock.elapsed()+" · "+e.channelUrl;
+   e.upload=e.status.dataset.upload="done";
+   e.status.textContent="✓ Uploaded · "+clock.elapsed();
+   if(/^https:\/\/t\.me\/c\/3777809561\/\d+$/.test(e.channelUrl)){
+    const post=document.createElement("a");
+    post.href=e.channelUrl;post.textContent="View";post.target="_blank";post.rel="noopener noreferrer";
+    e.status.append(" · ",post);
+   }
   })().catch(err=>{
-   e.failure=err;
-   e.status.textContent=err.message==="desktopOffline"?"ကွန်ပျူတာတွင် Start MMSA Upload ကို ဖွင့်ပြီး ပြန်စမ်းပါ။ Local network ခွင့်တောင်းလျှင် Allow နှိပ်ပါ။":err.message==="desktopAccount"?"ကွန်ပျူတာနှင့် Mini App မှာ channel တင်ခွင့်ရှိသော Telegram အကောင့်တူ သုံးပေးပါ။":"file တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။";
+   e.failure=err;e.fraction=0;e.upload=e.status.dataset.upload="failed";
+   e.status.textContent=err.message==="desktopOffline"?"ကွန်ပျူတာတွင် Start MMSA Upload ကို ဖွင့်ပြီး ပြန်စမ်းပါ။ Local network ခွင့်တောင်းလျှင် Allow နှိပ်ပါ။":err.message==="desktopAccount"?"ကွန်ပျူတာနှင့် Mini App မှာ channel တင်ခွင့်ရှိသော Telegram အကောင့်တူ သုံးပေးပါ။":"Upload unconfirmed";
    if(err.message==="archiveUnknown")e.status.textContent="file ကို လက်ခံထားပြီးပါပြီ။ mmsa_fileserver မှ post အတည်ပြုချက် မရသေးပါ။";
    if(err.message==="desktopOffline"){
     const download=document.createElement("a");
@@ -183,7 +214,7 @@ export function assetPicker(parent,call,getContext,multi=false){
     download.textContent="Download MMSA Upload for Windows";
     e.status.append(document.createElement("br"),download);
    }
-  }).finally(()=>{clock.stop();finish(e.failure?e.status.textContent:"file တင်ပြီးပါပြီ။ စုစုပေါင်း "+clock.elapsed()+" · ဆက်လုပ်နိုင်ပါပြီ။",e.failure?"error":"ready");e.input.disabled=false;remove.disabled=false;e.retry.hidden=!e.failure;changed()});
+  }).finally(()=>{clock.stop();e.input.disabled=false;remove.disabled=false;e.retry.hidden=!e.failure;changed()});
  }
  return {ready,showConflicts:guard?.show,clear(){entries.length=0;rows.replaceChildren();guard?.check();changed()},async collect(call,id,purpose,channelLinks=false){
   const assets=[];

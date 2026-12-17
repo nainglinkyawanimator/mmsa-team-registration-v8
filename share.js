@@ -1,5 +1,5 @@
-import {announce,waiting} from "./feedback.js?v=workflow-en-3";
-import {assetPicker} from "./task-files.js?v=revision-1";
+import {announce,waiting} from "./feedback.js?v=upload-2";
+import {assetPicker} from "./task-files.js?v=upload-2";
 
 export function setupShare(call){
  const form=document.getElementById("shareForm"),open=document.getElementById("openShare");
