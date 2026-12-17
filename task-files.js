@@ -1,5 +1,13 @@
 import {sceneGuard} from "./scene-guard.js?v=1";
-import {announce,waiting} from "./feedback.js?v=upload-2";
+import {announce,waiting} from "./feedback.js?v=upload-3";
+function fileSize(bytes){
+ if(bytes<1000)return Math.round(bytes)+" B";
+ if(bytes<1e6)return (bytes/1000).toFixed(1)+" KB";
+ return (bytes/1e6).toFixed(1)+" MB";
+}
+function amounts(sent,total){
+ return (sent>0&&sent<total?"≈ ":"")+fileSize(sent)+" / "+fileSize(total);
+}
 function duration(ms){
  const seconds=Math.max(0,Math.floor(ms/1000));
  return (seconds>=60?Math.floor(seconds/60)+" min ":"")+seconds%60+" sec";
@@ -84,13 +92,13 @@ export function assetPicker(parent,call,getContext,multi=false){
   const done=files.filter(e=>e.asset).length,failed=files.filter(e=>e.failure).length;
   const active=files.filter(e=>e.upload==="active"),queued=files.filter(e=>e.upload==="waiting").length;
   const issues=failed?" · Retry: "+failed:"";
+  const total=files.reduce((n,e)=>n+e.input.files[0].size,0);
+  const sent=files.reduce((n,e)=>n+e.input.files[0].size*(e.asset?1:e.fraction||0),0);
   if(!active.length&&!queued){
-   const text=files.length?done+" of "+files.length+" uploaded"+issues:"Ready.";
+   const text=files.length?done+" of "+files.length+" uploaded"+(files.length>1?" · "+(done===files.length?fileSize(total):amounts(sent,total)):"")+issues:"Ready.";
    summary?.(text,failed?"error":"ready");summary=null;return;
   }
   summary??=waiting("Uploading…");
-  const total=files.reduce((n,e)=>n+e.input.files[0].size,0);
-  const sent=files.reduce((n,e)=>n+e.input.files[0].size*(e.asset?1:e.fraction||0),0);
   const pct=Math.min(99,Math.floor(sent*100/(total||1)));
   const speed=active.reduce((n,e)=>n+(e.rate||0),0);
   const eta=speed&&!failed&&queued&&!files.some(e=>e.waiting)?
@@ -98,8 +106,8 @@ export function assetPicker(parent,call,getContext,multi=false){
   const count=active.length===1&&!failed&&!files.some(e=>e.waiting)
    ?"Uploading "+(done+1)+" of "+files.length+" files"
    :done+" of "+files.length+" uploaded";
-  const label=files.length===1?"Uploading 1 file":count+" · "+pct+"%"+eta+issues;
-  summary.update(label,files.length>1?pct:null);
+  const label=files.length===1?"Uploading 1 file":count+" · "+pct+"%"+issues;
+  summary.update(label,files.length>1?pct:null,amounts(sent,total)+eta);
  }
  function changed(){overview();box.dispatchEvent(new Event("attachmentschange",{bubbles:true}))}
  box.addEventListener("input",changed);
@@ -113,7 +121,7 @@ export function assetPicker(parent,call,getContext,multi=false){
  function schedule(e,file){
   if(!multi)return begin(e,file);
   e.asset=null;e.failure=null;e.retry.hidden=true;e.input.disabled=true;
-  e.upload=e.status.dataset.upload="waiting";e.fraction=0;e.status.textContent="Waiting";
+  e.upload=e.status.dataset.upload="waiting";e.fraction=0;e.status.textContent="Waiting · "+fileSize(file.size);
   changed();
   queue=queue.then(()=>{
    if(!entries.includes(e))return;
@@ -164,11 +172,13 @@ export function assetPicker(parent,call,getContext,multi=false){
   e.asset=null;e.failure=null;e.upload=e.status.dataset.upload="active";
   const line=document.createElement("span"),meter=document.createElement("progress");
   meter.className="uploadMeter";meter.max=100;meter.setAttribute("aria-label",file.name);
-  e.status.replaceChildren(line,meter);
+  const detail=document.createElement("span");
+  e.status.replaceChildren(line,meter,detail);
   const clock=uploadClock(file.size,(label,fraction,rate,left)=>{
    e.fraction=fraction;e.rate=rate;
    meter.value=Math.floor(fraction*100);
-   line.textContent=label+" · "+meter.value+"%"+(left?" · ~"+duration(left)+" left":"");
+   line.textContent=label+" · "+meter.value+"%";
+   detail.textContent=amounts(file.size*fraction,file.size)+(left?" · ~"+duration(left)+" left":"");
    overview();
   });
   e.input.disabled=true;
@@ -197,7 +207,7 @@ export function assetPicker(parent,call,getContext,multi=false){
     e.asset={name,path:e.path,channel:true};
    }
    e.upload=e.status.dataset.upload="done";
-   e.status.textContent="✓ Uploaded · "+clock.elapsed();
+   e.status.textContent="✓ Uploaded · "+fileSize(file.size)+" · "+clock.elapsed();
    if(/^https:\/\/t\.me\/c\/3777809561\/\d+$/.test(e.channelUrl)){
     const post=document.createElement("a");
     post.href=e.channelUrl;post.textContent="View";post.target="_blank";post.rel="noopener noreferrer";

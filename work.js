@@ -1,7 +1,7 @@
 import {timePicker} from "./time12.js?v=1";
 const choiceLabels={"အသစ်ဖန်တီးခြင်း": "New Animation", "ဆက်လုပ်ခြင်း": "Continue", "ပြန်ပြင်ခြင်း": "Revision", "အတို": "Short", "အရှည်": "Long", "အသစ်တည်းဖြတ်ခြင်း": "New Edit", "ဇာတ်ကောင်ပုံ": "Character", "နောက်ခံပုံ": "Background", "အသုံးအဆောင်ပုံ": "Prop", "အခြား": "Other", "ပုံကြမ်းဆွဲခြင်း": "Sketch", "မျဉ်းသတ်ခြင်း": "Line Art", "အရောင်ခြယ်ခြင်း": "Coloring"};
-import {announce,waiting} from "./feedback.js?v=upload-2";
-import {initTasks} from "./tasks.js?v=upload-2";
+import {announce,waiting} from "./feedback.js?v=upload-3";
+import {initTasks} from "./tasks.js?v=upload-3";
 import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=workflow-en-3";
 const $=id=>document.getElementById(id);
 const beginPicker=timePicker($("begin")),endPicker=timePicker($("end"));

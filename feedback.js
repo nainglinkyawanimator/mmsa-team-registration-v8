@@ -7,12 +7,13 @@ function paint(){
  if(!bar.firstChild || bar.firstChild.nodeType!==3)bar.textContent=current.text;
  else if(bar.firstChild.data!==current.text)bar.firstChild.data=current.text;
  let meter=bar.querySelector("progress");
- if(current.percent==null){meter?.remove();return}
+ if(current.percent==null){meter?.nextElementSibling?.remove();meter?.remove();return}
  if(!meter){
   meter=document.createElement("progress");meter.max=100;meter.className="uploadMeter";
-  meter.setAttribute("aria-label","Overall upload progress");bar.append(meter);
+  meter.setAttribute("aria-label","Overall upload progress");bar.append(meter,document.createElement("span"));
  }
  meter.value=current.percent;
+ meter.nextElementSibling.textContent=current.detail||"";
 }
 export function announce(text,kind="ready"){
  last={text,kind};paint();
@@ -25,6 +26,6 @@ export function waiting(text){
   if(message)last={text:message,kind};
   paint();
  };
- finish.update=(text,percent)=>{if(pending.has(key)){pending.set(key,{text,percent,kind:"busy"});paint()}};
+ finish.update=(text,percent,detail)=>{if(pending.has(key)){pending.set(key,{text,percent,detail,kind:"busy"});paint()}};
  return finish;
 }
