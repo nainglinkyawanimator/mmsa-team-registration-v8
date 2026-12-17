@@ -49,7 +49,11 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 @keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#appStatus::before{animation:none!important}}
 .taskHistory { margin-top:5px; padding:6px 10px; border:1px solid #889c9480; border-radius:9px; background:var(--tg-theme-secondary-bg-color,#f2f6f5) }
 .taskHistory strong { font-size:13px; font-weight:600 }
-.taskHistory div { max-height:min(28vh,210px); overflow:auto; overscroll-behavior:contain }
+.projectField{position:relative;min-width:0}
+#history-project{position:absolute;inset-inline:0;top:100%;z-index:4;box-shadow:0 4px 14px #0002;background:var(--tg-theme-bg-color,#fff)}
+.taskHistory .historyRow{display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:stretch}
+.taskHistory button.historyRemove{font-size:21px;text-align:center;color:var(--tg-theme-destructive-text-color,#c23b35);margin:0}
+.taskHistory > div { max-height:min(28vh,210px); overflow:auto; overscroll-behavior:contain }
 .taskHistory button { display:block; text-align:left; color:inherit; background:transparent; border-radius:4px; border-top:1px solid #889c9444; white-space:pre-wrap; overflow-wrap:anywhere; min-height:42px; padding:6px }
 .taskHistory button:is(:hover,:focus-visible) { background:var(--tg-theme-bg-color,#fff); outline:2px solid var(--tg-theme-button-color,#15674f); outline-offset:-2px }
 #dateResult { margin:8px 0; font-size:14px }
@@ -153,7 +157,7 @@ progress.uploadMeter{display:block;width:100%;height:7px;margin-top:5px;border:n
 <p id="taskMessage" role="status"></p>
 <form id="shareForm" hidden><fieldset><legend>Share Files with Team</legend><label>Title<input required name="shareTitle" maxlength="160"></label><label>File Instructions<textarea name="note" maxlength="700"></textarea></label><div class="shareFiles"></div><button type="submit">Send to Team</button></fieldset><p role="status"></p></form>
 <form id="taskForm" hidden>
-<label>Project<input required name="project" maxlength="160"></label>
+<div class="assignmentField projectField"><label>Project<input required name="project" maxlength="160" autocomplete="off"></label></div>
 <label>Assignee Role<select id="assigneePosition" required></select></label>
 <label>Assignee<select name="person" required></select></label>
 <div id="assignmentFiles"></div>
@@ -183,4 +187,4 @@ progress.uploadMeter{display:block;width:100%;height:7px;margin-top:5px;border:n
 <div id="production"><label>New Footage Completed</label><div class="row"><label>Minutes<input id="minutes" type="number" min="0" step="1" value="0"></label><label>Seconds<input id="seconds" type="number" min="0" max="59" step="1" value="0"></label></div></div>
 <div id="finalDuration"><label>Final Video Duration</label><div class="row"><label>Minutes<input id="fm" type="number" min="0" step="1"></label><label>Seconds<input id="fs" type="number" min="0" max="59" step="1"></label></div></div></div>
 <div class="row"><button id="save" type="submit">Save</button><button id="cancel" type="button">Close</button></div></fieldset></form></section>
-<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?v=upload-3"></script></body></html>
+<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?v=history-1"></script></body></html>

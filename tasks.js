@@ -13,44 +13,89 @@ function assignmentNote(task){
  const value=task.events?.find(event=>event.status==="assigned")?.note;
  return value && value!==task.description ? value : "";
 }
-function setupHistory(form, field, getTasks) {
+function setupHistory(form,field,getTasks,getUser){
  const input=form.elements.namedItem(field);
  input.autocomplete="off";
- const panel=document.createElement("div");
+ const panel=document.createElement("div"),heading=document.createElement("strong"),list=document.createElement("div");
  panel.className="taskHistory";
- panel.hidden=true;
  panel.id="history-"+field;
- input.setAttribute("aria-controls",panel.id);
- const heading=document.createElement("strong");
- heading.textContent=field==="title"?"Task Name History":field==="assignmentNote"?"Note History":"Deliverable History";
- const list=document.createElement("div");
+ heading.textContent=({project:"Project",title:"Task Name",assignmentNote:"Note",description:"Deliverable"})[field]+" History";
  panel.append(heading,list);
  input.closest("label").after(panel);
- const close=()=>{panel.hidden=true};
+ input.setAttribute("aria-controls",panel.id);
+ const close=()=>{panel.hidden=true;input.setAttribute("aria-expanded","false")};
+ close();
+ const normalize=value=>value.trim().normalize().toLowerCase();
+ const valueOf=task=>(field==="assignmentNote"?assignmentNote(task):task[field])?.trim()||"";
+ let owner,state;
+ function history(){
+  const key="mmsa.history.v1."+getUser()+"."+field;
+  if(owner!==key){
+   owner=key;state={recent:[],hidden:[]};
+   try{
+    const saved=JSON.parse(localStorage.getItem(key));
+    if(Array.isArray(saved?.recent)&&Array.isArray(saved.hidden))state=saved;
+   }catch{}
+  }
+  return state;
+ }
+ function save(){
+  try{localStorage.setItem(owner,JSON.stringify(state))}
+  catch{announce("History changes will only last until this page closes.","error")}
+ }
+ function remember(){
+  const name=input.value.trim();
+  if(field!=="project"||!name||!getUser())return;
+  const data=history();
+  data.recent=[{name,at:Date.now()},...data.recent.filter(item=>normalize(item.name)!==normalize(name))].slice(0,100);
+  save();
+ }
  function show(){
-  const query=input.value.trim().toLowerCase();
-  const seen=new Set();
+  if(!getUser())return close();
+  const query=normalize(input.value),data=history(),hidden=new Set(data.hidden);
+  const tasks=getTasks(),seen=new Set();
+  const items=tasks.filter(t=>!hidden.has(t.id)).map(t=>({name:valueOf(t),at:Date.parse(t.created_at)||0}));
+  if(field==="project")items.push(...data.recent);
+  items.sort((a,b)=>b.at-a.at);
   list.replaceChildren();
-  for(const task of getTasks()){
-   const value=(field==="assignmentNote"?assignmentNote(task):task[field])?.trim();
-   if(!value || value.length>input.maxLength)continue;
-   const key=value.toLowerCase();
+  for(const {name} of items){
+   if(!name||name.length>input.maxLength)continue;
+   const key=normalize(name);
    if(seen.has(key)||!key.includes(query))continue;
    seen.add(key);
-   const choice=document.createElement("button");
-   choice.type="button";
-   choice.textContent=value;
+   const row=document.createElement("div"),choice=document.createElement("button"),remove=document.createElement("button");
+   row.className="historyRow";
+   choice.type=remove.type="button";
+   choice.textContent=name;
    choice.onclick=()=>{
-    input.value=value;
+    input.value=name;
+    remember();
     input.focus({preventScroll:true});
     input.dispatchEvent(new Event("input",{bubbles:true}));
     close();
    };
-   list.append(choice);
+   remove.className="historyRemove";
+   remove.textContent="×";
+   remove.title="Remove from history";
+   remove.setAttribute("aria-label","Remove from history: "+name);
+   remove.onclick=()=>{
+    // Hide existing occurrences only. A future assignment can reuse the same name.
+    for(const t of tasks)if(normalize(valueOf(t))===key)hidden.add(t.id);
+    data.hidden=[...hidden];
+    data.recent=data.recent.filter(item=>normalize(item.name)!==key);
+    save();
+    const next=row.nextElementSibling||row.previousElementSibling;
+    row.remove();
+    if(next)next.firstElementChild.focus({preventScroll:true});
+    else{input.focus({preventScroll:true});close()}
+   };
+   row.append(choice,remove);list.append(row);
   }
   panel.hidden=!seen.size;
+  input.setAttribute("aria-expanded",String(!panel.hidden));
   list.scrollTop=0;
  }
+ input.addEventListener("change",remember);
  input.addEventListener("focus",show);
  input.addEventListener("click",show);
  input.addEventListener("input",show);
@@ -58,18 +103,21 @@ function setupHistory(form, field, getTasks) {
   if(e.isComposing||panel.hidden)return;
   if(e.key==="Escape")close();
   if(e.key==="ArrowDown"&&!e.shiftKey&&!e.altKey&&input.selectionEnd===input.value.length){
-   e.preventDefault();list.firstElementChild?.focus();
+   e.preventDefault();list.querySelector("button")?.focus();
   }
  });
  panel.addEventListener("keydown",e=>{
   if(e.key==="Escape"){input.focus();close()}
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){
    e.preventDefault();
-   (e.key==="ArrowDown"?e.target.nextElementSibling:e.target.previousElementSibling||input)?.focus();
+   const row=e.target.closest(".historyRow");
+   const next=e.key==="ArrowDown"?row.nextElementSibling:row.previousElementSibling;
+   if(next)next.firstElementChild.focus();
+   else if(e.key==="ArrowUp")input.focus();
   }
  });
  document.addEventListener("focusin",e=>{if(e.target!==input&&!panel.contains(e.target))close()});
- document.addEventListener("click",e=>{if(e.target!==input&&!panel.contains(e.target))close()});
+ document.addEventListener("click",e=>{if(e.target!==input&&!e.composedPath().includes(panel))close()});
  form.addEventListener("reset",close);
 }
 
@@ -78,9 +126,8 @@ export function initTasks(call){
  setupShare(call);
  const form=$("taskForm"),message=$("taskMessage"),picker=$("workTask");
  timePicker(form.elements.deadlineTime);
- const ownHistory=()=>data.tasks.filter(t=>data.self && t.assigned_by===data.self)
-  .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
- for(const field of ["title","description","assignmentNote"])setupHistory(form,field,ownHistory);
+ const ownHistory=()=>data.tasks.filter(t=>data.self && t.assigned_by===data.self);
+ for(const field of ["project","title","description","assignmentNote"])setupHistory(form,field,ownHistory,()=>data.self);
  const filesPanel=$("assignmentFiles");
  const assignedFiles=assetPicker(filesPanel,call,()=>({id:requestId,purpose:"assign"}),true);
  function showAssignment(field){
