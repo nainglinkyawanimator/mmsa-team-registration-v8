@@ -49,6 +49,13 @@ function uploadFile(url,file,clock){
   xhr.timeout=600000;xhr.send(file);
  });
 }
+// Telegram Desktop and desktop browsers always send file bytes to the local uploader.
+function isPhone(){
+ const platform=window.Telegram?.WebApp?.platform;
+ if(["android","android_x","ios"].includes(platform))return true;
+ if(["tdesktop","macos"].includes(platform))return false;
+ return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
 async function desktopUpload(file,context,clock,job,call){
  clock.stage("Connecting");
  const {ticket}=await call({action:"desktop_ticket",...context});
@@ -195,11 +202,12 @@ export function assetPicker(parent,call,getContext,multi=false){
   e.asset=null;e.failure=null;changed();
   e.pending=(async()=>{
    const name=file.name.slice(0,180);
-   if(!file.size)throw Error("fileSize");
-   if(file.size>50*1024*1024){
+   if(!file.size)throw Error("emptyFile");
+   if(!isPhone()){
     e.channelUrl=await desktopUpload(file,context,clock,e.job,call);
     e.asset={name,url:e.channelUrl};
    }else{
+    if(file.size>50*1024*1024)throw Error("mobileLimit");
     if(e.file!==file||e.task!==context.id){
 
      const {path,url}=await call({action:"prepare_file",...context,size:file.size});
@@ -224,15 +232,15 @@ export function assetPicker(parent,call,getContext,multi=false){
    }
   })().catch(err=>{
    e.failure=err;e.fraction=0;e.upload=e.status.dataset.upload="failed";
-   e.status.textContent=err.message==="desktopOffline"?"ကွန်ပျူတာတွင် Start MMSA Upload ကို ဖွင့်ပြီး ပြန်စမ်းပါ။ Local network ခွင့်တောင်းလျှင် Allow နှိပ်ပါ။":err.message==="desktopAccount"?"ကွန်ပျူတာနှင့် Mini App မှာ channel တင်ခွင့်ရှိသော Telegram အကောင့်တူ သုံးပေးပါ။":"Upload unconfirmed";
-   if(err.message==="archiveUnknown")e.status.textContent="file ကို လက်ခံထားပြီးပါပြီ။ mmsa_fileserver မှ post အတည်ပြုချက် မရသေးပါ။";
-   if(err.message==="desktopOffline"){
-    const download=document.createElement("a");
-    download.href="https://github.com/nainglinkyawanimator/mmsa-team-registration-v8/releases/download/uploader-v1.1.0/MMSA-Upload-Windows.exe";
-    download.target="_blank";download.rel="noopener noreferrer";
-    download.textContent="Download MMSA Upload for Windows";
-    e.status.append(document.createElement("br"),download);
-   }
+   const messages={
+    desktopOffline:"MMSA Desktop Manager သို့မဟုတ် MMSA Upload ကို ဒီစက်မှာဖွင့်ပြီး Upload ready ဖြစ်မှ Retry Upload နှိပ်ပါ။ Local network ခွင့်ပြုထားကြောင်း စစ်ပါ။",
+    desktopAccount:"Mini App နဲ့ ကွန်ပျူတာမှာ Telegram အကောင့်တူပြီး channel တင်ခွင့်ရှိကြောင်း စစ်ပါ။",
+    emptyFile:"ဖိုင်ထဲမှာ ဒေတာမရှိပါ။ တခြားဖိုင် ရွေးပါ။",
+    mobileLimit:"ဖုန်းမှာ 50 MB အထိ တင်နိုင်ပါတယ်။ ဖိုင်ကြီးရင် Desktop Manager နဲ့ ကွန်ပျူတာကနေ တင်ပါ။",
+    fileSize:"Telegram ဖိုင်အရွယ်အစား ကန့်သတ်ချက် ကျော်နေပါတယ်။ ဖိုင်ခွဲတင်ပါ သို့မဟုတ် Add File Link သုံးပါ။",
+    archiveUnknown:"mmsa_fileserver မှ post အတည်ပြုချက် မရသေးပါ။ ထပ်မတင်မီ channel ထဲမှာ စစ်ပါ။"
+   };
+   e.status.textContent=messages[err.message]||"Upload unconfirmed";
   }).finally(()=>{clock.stop();e.input.disabled=false;remove.disabled=false;e.retry.hidden=!e.failure;changed()});
  }
  return {ready,showConflicts:guard?.show,clear(){entries.length=0;rows.replaceChildren();guard?.check();changed()},async collect(call,id,purpose,channelLinks=false){
