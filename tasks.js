@@ -1,9 +1,10 @@
+import {projectFiles} from "./project-files.js?v=shared-1";
 import {taskLayout,fileNames} from "./task-table.js?v=1";
 import {timePicker,localStamp} from "./time12.js?v=1";
 import {announce,waiting} from "./feedback.js?v=upload-3";
-import {setupShare} from "./share.js?v=direct-1";
+import {setupShare} from "./share.js?v=shared-1";
 import {deadlineControls} from "./deadlines.js?v=upload-3";
-import {assetPicker,showHistory} from "./task-files.js?v=direct-1";
+import {assetPicker,showHistory} from "./task-files.js?v=shared-1";
 const labels={assigned:"Assigned",accepted:"Accepted",in_progress:"In Progress",blocked:"Blocked",submitted:"Pending Review",revision:"Changes Requested",approved:"Approved",cancelled:"Cancelled"};
 const actions={assigned:["accepted","blocked"],accepted:["in_progress","blocked"],in_progress:["submitted","blocked"],blocked:["in_progress"],revision:["in_progress","blocked"]};
 const verbs={accepted:"Accept",in_progress:"Start Task",blocked:"Request Help",submitted:"Submit for Review",approved:"Approve",revision:"Request Changes"};
@@ -51,7 +52,7 @@ function setupHistory(form,field,getTasks,getUser){
   save();
  }
  function show(){
-  if(!getUser())return close();
+  if(!getUser()||input.readOnly)return close();
   const query=normalize(input.value),data=history(),hidden=new Set(data.hidden);
   const tasks=getTasks(),seen=new Set();
   const items=tasks.filter(t=>!hidden.has(t.id)).map(t=>({name:valueOf(t),at:Date.parse(t.created_at)||0}));
@@ -91,7 +92,7 @@ function setupHistory(form,field,getTasks,getUser){
    };
    row.append(choice,remove);list.append(row);
   }
-  panel.hidden=!seen.size;
+  panel.hidden=!seen.size||(field==="project"&&seen.size===1&&seen.has(query));
   input.setAttribute("aria-expanded",String(!panel.hidden));
   list.scrollTop=0;
  }
@@ -129,7 +130,9 @@ export function initTasks(call){
  const ownHistory=()=>data.tasks.filter(t=>data.self && t.assigned_by===data.self);
  for(const field of ["project","title","description","assignmentNote"])setupHistory(form,field,ownHistory,()=>data.self);
  const filesPanel=$("assignmentFiles");
- const assignedFiles=assetPicker(filesPanel,call,()=>({id:requestId,purpose:"assign"}),true);
+ const context=()=>({id:requestId,purpose:"assign"});
+ const assignedFiles=assetPicker(filesPanel,call,context,true,{remaining:()=>25-shared.count()});
+ const shared=projectFiles(form,call,context,()=>data,assignedFiles);
  function showAssignment(field){
   requestAnimationFrame(()=>{
    if(form.hidden)return;
@@ -451,7 +454,7 @@ export function initTasks(call){
   positionSelect.value=positions.includes(previousPosition)?previousPosition:positions.length===1?positions[0]:"";
   fillPeople(previousPerson);
  }
- $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;fillPositions();f.deadline.min=today;form.hidden=false;$("taskList").hidden=true;showAssignment(f.project);return "Enter Project and select the assignee, then add files."},{topOnly:true});
+ $("assignTask").onclick=()=>run(async()=>{await refresh();const f=form.elements;fillPositions();shared.load();f.deadline.min=today;form.hidden=false;$("taskList").hidden=true;showAssignment(f.project);return "Enter Project and select the assignee, then add files."},{topOnly:true});
  const submit=$("assignFinish");
  const nextButton=$("assignNext");
  const requirement=document.createElement("p");
@@ -459,12 +462,13 @@ export function initTasks(call){
  requirement.setAttribute("role","status");
  submit.setAttribute("aria-describedby",requirement.id);
  nextButton.before(requirement);
- form.querySelector("legend").textContent="Project Files (required)";
+ filesPanel.querySelector("legend").textContent="Individual Project Files";
  let assigning=false;
  function checkFiles(){
-  const ready=assignedFiles.ready();
+  const count=shared.count()+assignedFiles.count();
+  const ready=count>0&&count<=25&&(!shared.count()||shared.ready())&&(!assignedFiles.count()||assignedFiles.ready());
   nextButton.disabled=submit.disabled=assigning||!ready;
-  requirement.textContent=ready?"":"Add File နဲ့ Upload ပြီးအောင် စောင့်ပါ သို့မဟုတ် Add File Link မှာ HTTPS Link ထည့်ပါ။ မသုံးတဲ့ အကွက်ကို Remove နှိပ်ပါ။";
+  requirement.textContent=ready?"":count>25?"Remove files to stay within 25 attachments.":!count?"Add a shared or individual file or HTTPS link.":"Finish uploads and check links. Put .ctProject files in Individual Project Files.";
   requirement.hidden=ready;
   return ready;
  }
@@ -496,13 +500,14 @@ export function initTasks(call){
     pressed.textContent="Please wait…";notice.textContent="Verifying attachments…";
     if(Date.parse(fields.deadline+"T"+fields.deadlineTime+":00+06:30")<=Date.now())throw Error("pastDue");
     const assets=await assignedFiles.collect(call,requestId,"assign");
+    assets.push(...shared.forTask(fields.project));
     if(!assets.length)throw Error("fileRequired");
     notice.textContent="Saving task…";
     const r=await call({action:"assign",id:requestId,assets,...fields}).catch(err=>{
      if(err.conflicts){assignedFiles.showConflicts(err.conflicts);notice.textContent="Already Assigned. Check Project Files."}
      throw err;
     });
-    requestId=crypto.randomUUID();assignedFiles.clear();
+    shared.committed(requestId);requestId=crypto.randomUUID();assignedFiles.clear();
     if(again){
      form.elements.person.value="";
      continued=true;
@@ -510,7 +515,7 @@ export function initTasks(call){
      try{await refresh();fillPositions()}catch{return summary+" Refresh to update the task list."}
      return summary+" Choose the next assignee and file.";
     }
-    form.reset();form.hidden=true;scope="team";$("taskList").hidden=false;
+    form.reset();shared.load();form.hidden=true;scope="team";$("taskList").hidden=false;
     try{await refresh()}catch{return "Task saved. စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}
     return feedback(r);
    },{topOnly:again});

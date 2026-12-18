@@ -79,15 +79,17 @@ async function desktopUpload(file,context,clock,job,call){
  for(;;){const {value,done}=await stream.read();if(done)break;buffer+=value;const lines=buffer.split("\n");buffer=lines.pop();for(const line of lines)parse(line)}
  parse(buffer);if(!url)throw Error("archiveUnknown");return url;
 }
-export function assetPicker(parent,call,getContext,multi=false){
+export function assetPicker(parent,call,getContext,multi=false,{shared=false,remaining=()=>25}={}){
  const box=document.createElement("fieldset"),legend=document.createElement("legend"),rows=document.createElement("div");
  legend.textContent="Attachments";box.append(legend,rows);parent.append(box);
  const entries=[];
- const guard=multi?sceneGuard(box,entries,call,changed,schedule):null;
+ const guard=multi&&!shared?sceneGuard(box,entries,call,changed,schedule):null;
  function ready(){
   return !guard?.blocked() && entries.length>0 && entries.every(e=>{
+   if(e.saved)return true;
    if(!e.link)return !!e.selected && !!e.asset && !e.input.disabled;
    try{
+    if(shared&&/\.ctproject$/i.test(e.name.value.trim()))return false;
     const url=new URL(e.input.value);
     return url.protocol==="https:" && !url.username && !url.password;
    }catch{return false}
@@ -122,7 +124,7 @@ export function assetPicker(parent,call,getContext,multi=false){
  let queue=Promise.resolve();
  if(multi){
   const tip=document.createElement("small");
-  tip.textContent="Select multiple files with Ctrl or Shift · Up to 25 files and links per task";
+  tip.textContent=shared?"Choose a project first. Shared files stay attached for the next assignee.":"Only for this assignee · 25 files and links total across both sections";
   rows.before(tip);
  }
  function schedule(e,file){
@@ -143,8 +145,20 @@ export function assetPicker(parent,call,getContext,multi=false){
   const files=Array.from(picker.files);
   picker.value="";
   if(!files.length)return;
-  if(entries.length+files.length>25){
-   announce("Too many files. Select up to "+(25-entries.length)+" here.","error");return;
+  if(shared&&files.some(f=>/\.ctproject$/i.test(f.name.trim()))){
+   announce("Add .ctProject files under Individual Project Files.","error");return;
+  }
+  if(shared){
+   const names=new Set(entries.map(e=>e.selected?.name||e.saved?.name||e.name.value.trim()));
+   for(const file of files){
+    if(names.has(file.name)){
+     announce(file.name+" is already shared. Remove it first to replace it.","error");return;
+    }
+    names.add(file.name);
+   }
+  }
+  if(entries.length+files.length>remaining()){
+   announce("Too many files. Select up to "+Math.max(0,remaining()-entries.length)+" here.","error");return;
   }
   for(const file of files){
    const entry=add(file);
@@ -155,30 +169,37 @@ export function assetPicker(parent,call,getContext,multi=false){
   }
   guard?.check();
  };
- function add(selected=null){
-  const link=!selected;
+ function add(selected=null,saved=null){
+  const link=!selected&&!saved;
   const row=document.createElement("div"),input=document.createElement("input"),del=document.createElement("button");
   const name=document.createElement("input");name.placeholder="File Name";name.maxLength=180;
   const status=document.createElement("p");status.setAttribute("role","status");
   if(link){
    input.type="url";input.placeholder="https://…";input.setAttribute("aria-label","file link");
-   if(multi){input.addEventListener("input",guard.check);name.addEventListener("input",guard.check)}
+   if(guard){input.addEventListener("input",guard.check);name.addEventListener("input",guard.check)}
   }else{
-   input.readOnly=true;input.value=input.title=selected.name;input.setAttribute("aria-label","Selected file");
+   input.readOnly=true;input.value=input.title=(saved||selected).name;input.setAttribute("aria-label","Selected file");
   }
   const retry=document.createElement("button");retry.type="button";retry.hidden=true;retry.textContent="Retry Upload";
-  const entry={row,input,name,link,status,retry,del,selected};
+  const entry={row,input,name,link,status,retry,del,selected,saved};
   retry.onclick=()=>{if(entry.failure&&selected)schedule(entry,selected)};
   entries.push(entry);del.type="button";del.textContent="Remove";
   row.append(input);if(link)row.append(name);else row.append(status,retry);row.append(del);rows.append(row);changed();
   del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();guard?.check();changed();announce("ပူးတွဲ file စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};
+  if(saved){
+   status.dataset.upload="done";
+   status.textContent="✓ Shared"+(saved.size?" · "+fileSize(saved.size):"")+" · ";
+   const post=document.createElement("a");
+   post.href=saved.url;post.textContent="View";post.target="_blank";post.rel="noopener noreferrer";
+   status.append(post);
+  }
   if(link){input.focus();announce("မျှဝေမည့် file link ထည့်ပေးပါ။")}
   return entry;
  }
  for(const [label,link] of [["＋ Add File",false],["＋ Add File Link",true]]){
-  const btn=document.createElement("button");btn.type="button";btn.textContent=label;
+  const btn=document.createElement("button");btn.type="button";btn.textContent=shared?(link?"＋ Add Shared Link":"＋ Add Shared File"):label;
   btn.onclick=()=>{
-   if(entries.length>=25){announce("file ၂၅ ခုအထိသာ တွဲနိုင်ပါတယ်။","error");return}
+   if(entries.length>=remaining()){announce("file ၂၅ ခုအထိသာ တွဲနိုင်ပါတယ်။","error");return}
    if(link)add();else picker.click();
   };
   box.append(btn);
@@ -243,7 +264,30 @@ export function assetPicker(parent,call,getContext,multi=false){
    e.status.textContent=messages[err.message]||"Upload unconfirmed";
   }).finally(()=>{clock.stop();e.input.disabled=false;remove.disabled=false;e.retry.hidden=!e.failure;changed()});
  }
- return {ready,showConflicts:guard?.show,clear(){entries.length=0;rows.replaceChildren();guard?.check();changed()},async collect(call,id,purpose,channelLinks=false){
+ function sharedAssets(){
+  const result=[];
+  for(const e of entries){
+   if(e.saved)result.push(e.saved);
+   else if(e.asset&&e.channelUrl)result.push({name:e.asset.name,url:e.channelUrl,size:e.selected.size});
+   else if(e.link){
+    try{
+     const url=new URL(e.input.value);
+     const name=e.name.value.trim()||url.hostname;
+     if(url.protocol==="https:"&&!url.username&&!url.password&&!/\.ctproject$/i.test(name))
+      result.push({name,url:url.href});
+    }catch{}
+   }
+  }
+  return result;
+ }
+ return {ready,count:()=>entries.length,sharedAssets,
+  uploading:()=>entries.some(e=>e.input.disabled),
+  restore(items){
+   entries.length=0;rows.replaceChildren();
+   for(const item of items)add(null,item);
+   changed();
+  },
+  showConflicts:guard?.show,clear(){entries.length=0;rows.replaceChildren();guard?.check();changed()},async collect(call,id,purpose,channelLinks=false){
   const assets=[];
   for(const e of entries){
    if(e.link?!e.input.value&&!e.name.value:!e.selected)continue;

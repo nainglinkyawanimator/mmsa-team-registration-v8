@@ -65,9 +65,9 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
 .manualDialog { width:min(420px,92vw); border:0; border-radius:14px; padding:18px; color:inherit; background:var(--tg-theme-bg-color,#fff) }
 .manualDialog::backdrop { background:#0007 }
 .manualDialog button:first-child { background:transparent; border:1px solid currentColor; color:inherit }
-#assignmentFiles { margin-top:12px }
-#assignmentFiles fieldset { margin:0; min-inline-size:0; border:1px solid #889c9480; border-radius:10px; padding:10px }
-#assignmentFiles fieldset > button { margin-top:6px }
+:is(#assignmentFiles,#sharedFiles) { margin-top:12px }
+:is(#assignmentFiles,#sharedFiles) fieldset { margin:0; min-inline-size:0; border:1px solid #889c9480; border-radius:10px; padding:10px }
+:is(#assignmentFiles,#sharedFiles) fieldset > button { margin-top:6px }
 #assignFinish { margin-top:10px }
 #assignNext { margin-top:8px; background:#147454; color:white }
 #nextHelp { display:block; margin-top:6px; line-height:1.6 }
@@ -120,18 +120,18 @@ a { color:var(--tg-theme-link-color,#16735a) } [hidden] { display:none!important
  #taskForm {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 14px;align-items:start}
  #taskForm>* {grid-column:1/-1;min-width:0}
  #taskForm>label,#taskForm>.assignmentField {grid-column:span 2}
- #taskForm>.timeGroup,#taskForm label,#taskForm #assignmentFiles,#taskForm>p {margin:0}
+ #taskForm>.timeGroup,#taskForm label,#taskForm :is(#assignmentFiles,#sharedFiles),#taskForm>p {margin:0}
  #taskForm>p:empty {display:none}
  #taskForm #noteVisibility {grid-column:5/-1;margin-top:-6px}
  #taskForm>label:has(input[type=date]),#taskForm>.timeGroup,#taskForm>button {grid-column:span 3}
  #taskForm #nextHelp {order:1;margin-top:-5px}
  #taskForm textarea {min-height:68px;height:68px}
- #assignmentFiles fieldset>div>div:has(>input) {display:grid;grid-template-columns:30% minmax(0,1fr) auto auto;gap:8px;align-items:center;border-bottom:1px solid #889c9444;padding:5px 0}
- #assignmentFiles fieldset>div>div>input {margin:0;min-height:38px;font-size:14px;padding:5px}
- #assignmentFiles fieldset>div>div>p {font-size:14px;line-height:1.5;overflow-wrap:anywhere;margin:0}
- #assignmentFiles fieldset>div>div>button {font-size:14px;min-height:36px;padding:4px 10px}
- #assignmentFiles fieldset>div>div>button:last-child {color:inherit;background:transparent;border:1px solid #889c9499;grid-column:4}
- #assignmentFiles fieldset>button {width:auto;margin-right:8px;min-height:36px;font-size:14px;padding:4px 16px}
+ :is(#assignmentFiles,#sharedFiles) fieldset>div>div:has(>input) {display:grid;grid-template-columns:30% minmax(0,1fr) auto auto;gap:8px;align-items:center;border-bottom:1px solid #889c9444;padding:5px 0}
+ :is(#assignmentFiles,#sharedFiles) fieldset>div>div>input {margin:0;min-height:38px;font-size:14px;padding:5px}
+ :is(#assignmentFiles,#sharedFiles) fieldset>div>div>p {font-size:14px;line-height:1.5;overflow-wrap:anywhere;margin:0}
+ :is(#assignmentFiles,#sharedFiles) fieldset>div>div>button {font-size:14px;min-height:36px;padding:4px 10px}
+ :is(#assignmentFiles,#sharedFiles) fieldset>div>div>button:last-child {color:inherit;background:transparent;border:1px solid #889c9499;grid-column:4}
+ :is(#assignmentFiles,#sharedFiles) fieldset>button {width:auto;margin-right:8px;min-height:36px;font-size:14px;padding:4px 16px}
 }
 .uploadMeter + span{display:block;margin-top:3px;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}
 progress.uploadMeter{display:block;width:100%;height:7px;margin-top:5px;border:none;border-radius:6px;overflow:hidden;appearance:none;background:#8b9eaf38;accent-color:#1986da}
@@ -146,6 +146,15 @@ progress.uploadMeter{display:block;width:100%;height:7px;margin-top:5px;border:n
 [data-upload=done]{color:#178461}
 [data-upload=failed]{color:var(--tg-theme-destructive-text-color,#c23b35)}
 @media(prefers-color-scheme:dark){[data-upload=done]{color:#47bd92}}
+#sharedFiles fieldset{border-color:#16857080;background:#16857008}
+#sharedFiles legend,#assignmentFiles legend{font-weight:600;padding:0 5px}
+:is(#assignmentFiles,#sharedFiles) small{display:block;line-height:1.5;margin-bottom:4px}
+#sharedFiles fieldset:disabled{opacity:.7}
+#sharedFiles fieldset>div>div:has(>input[type=url])>input:nth-child(2){grid-column:2/4}
+@media(max-width:899px){
+ :is(#assignmentFiles,#sharedFiles) fieldset>div>div:has(>input){padding:6px 0;border-bottom:1px solid #889c9444}
+ :is(#assignmentFiles,#sharedFiles) fieldset>div>div>p{margin:4px 0;overflow-wrap:anywhere}
+}
 </style></head><body><main><p id="appStatus" role="status" aria-live="polite" aria-atomic="true" data-state="busy">Opening app…</p><header><p>MMSA Team Management</p><div class="workTitle"><h1>Daily Work Log</h1>
 <button id="screen" type="button" hidden aria-label="Full Screen" aria-pressed="false">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -160,6 +169,7 @@ progress.uploadMeter{display:block;width:100%;height:7px;margin-top:5px;border:n
 <div class="assignmentField projectField"><label>Project<input required name="project" maxlength="160" autocomplete="off"></label></div>
 <label>Assignee Role<select id="assigneePosition" required></select></label>
 <label>Assignee<select name="person" required></select></label>
+<div id="sharedFiles"></div>
 <div id="assignmentFiles"></div>
 <div class="assignmentField"><label>Task Name<input required name="title" maxlength="300"></label></div>
 <div class="assignmentField"><label>Deliverable<textarea required name="description" maxlength="600"></textarea></label></div>
@@ -187,4 +197,4 @@ progress.uploadMeter{display:block;width:100%;height:7px;margin-top:5px;border:n
 <div id="production"><label>New Footage Completed</label><div class="row"><label>Minutes<input id="minutes" type="number" min="0" step="1" value="0"></label><label>Seconds<input id="seconds" type="number" min="0" max="59" step="1" value="0"></label></div></div>
 <div id="finalDuration"><label>Final Video Duration</label><div class="row"><label>Minutes<input id="fm" type="number" min="0" step="1"></label><label>Seconds<input id="fs" type="number" min="0" max="59" step="1"></label></div></div></div>
 <div class="row"><button id="save" type="submit">Save</button><button id="cancel" type="button">Close</button></div></fieldset></form></section>
-<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?v=direct-1"></script></body></html>
+<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?v=shared-1"></script></body></html>
