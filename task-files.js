@@ -79,7 +79,7 @@ export function assetPicker(parent,call,getContext,multi=false){
  const guard=multi?sceneGuard(box,entries,call,changed,schedule):null;
  function ready(){
   return !guard?.blocked() && entries.length>0 && entries.every(e=>{
-   if(!e.link)return !!e.input.files.length && !!e.asset && !e.input.disabled;
+   if(!e.link)return !!e.selected && !!e.asset && !e.input.disabled;
    try{
     const url=new URL(e.input.value);
     return url.protocol==="https:" && !url.username && !url.password;
@@ -88,12 +88,12 @@ export function assetPicker(parent,call,getContext,multi=false){
  }
  let summary;
  function overview(){
-  const files=entries.filter(e=>!e.link&&e.input.files.length);
+  const files=entries.filter(e=>!e.link&&e.selected);
   const done=files.filter(e=>e.asset).length,failed=files.filter(e=>e.failure).length;
   const active=files.filter(e=>e.upload==="active"),queued=files.filter(e=>e.upload==="waiting").length;
   const issues=failed?" · Retry: "+failed:"";
-  const total=files.reduce((n,e)=>n+e.input.files[0].size,0);
-  const sent=files.reduce((n,e)=>n+e.input.files[0].size*(e.asset?1:e.fraction||0),0);
+  const total=files.reduce((n,e)=>n+e.selected.size,0);
+  const sent=files.reduce((n,e)=>n+e.selected.size*(e.asset?1:e.fraction||0),0);
   if(!active.length&&!queued){
    const text=files.length?done+" of "+files.length+" uploaded"+(files.length>1?" · "+(done===files.length?fileSize(total):amounts(sent,total)):"")+issues:"Ready.";
    summary?.(text,failed?"error":"ready");summary=null;return;
@@ -129,44 +129,53 @@ export function assetPicker(parent,call,getContext,multi=false){
    return e.pending;
   });
  }
- function add(link,silent=false){
-  if(entries.length>=25){announce("file ၂၅ ခုအထိသာ တွဲနိုင်ပါတယ်။","error");return}
+ const picker=document.createElement("input");
+ picker.type="file";picker.multiple=multi;picker.hidden=true;
+ box.append(picker);
+ picker.onchange=()=>{
+  const files=Array.from(picker.files);
+  picker.value="";
+  if(!files.length)return;
+  if(entries.length+files.length>25){
+   announce("Too many files. Select up to "+(25-entries.length)+" here.","error");return;
+  }
+  for(const file of files){
+   const entry=add(file);
+   entry.job=crypto.randomUUID();
+   if(multi&&/\.ctproject$/i.test(file.name.trim())){
+    entry.scene=file;entry.waiting=true;entry.status.textContent="Waiting for project check";
+   }else schedule(entry,file);
+  }
+  guard?.check();
+ };
+ function add(selected=null){
+  const link=!selected;
   const row=document.createElement("div"),input=document.createElement("input"),del=document.createElement("button");
-  input.type=link?"url":"file";input.placeholder="https://…";input.setAttribute("aria-label",link?"file link":"Choose File");
   const name=document.createElement("input");name.placeholder="File Name";name.maxLength=180;
   const status=document.createElement("p");status.setAttribute("role","status");
-  if(!link){
-   input.multiple=multi;
-   status.textContent="No file selected.";
-   input.onchange=()=>{
-    const files=Array.from(input.files);
-    entry.fraction=0;entry.upload="";delete status.dataset.upload;entry.scene=null;entry.waiting=false;entry.asset=null;entry.failure=null;retry.hidden=true;
-    if(!files.length||entries.length+files.length-1>25){
-     input.value="";
-     status.textContent=files.length?"Too many files. Select up to "+(26-entries.length)+" here.":"No file selected.";
-     announce(status.textContent,"error");guard?.check();changed();return;
-    }
-    files.forEach((file,i)=>{
-     const target=i?add(false,true):entry;
-     if(files.length>1){
-      const single=new DataTransfer();single.items.add(file);target.input.files=single.files;
-     }
-     target.job=crypto.randomUUID();
-     if(multi&&/\.ctproject$/i.test(file.name.trim())){
-      target.scene=file;target.waiting=true;target.status.textContent="Waiting for project check";
-     }else schedule(target,file);
-    });
-    guard?.check();
-   };
+  if(link){
+   input.type="url";input.placeholder="https://…";input.setAttribute("aria-label","file link");
+   if(multi){input.addEventListener("input",guard.check);name.addEventListener("input",guard.check)}
+  }else{
+   input.readOnly=true;input.value=input.title=selected.name;input.setAttribute("aria-label","Selected file");
   }
   const retry=document.createElement("button");retry.type="button";retry.hidden=true;retry.textContent="Retry Upload";
-  const entry={row,input,name,link,status,retry,del};
-  if(link&&multi){input.addEventListener("input",guard.check);name.addEventListener("input",guard.check)}
-  retry.onclick=()=>{if(entry.failure&&input.files[0])schedule(entry,input.files[0])};entries.push(entry);del.type="button";del.textContent="Remove";
+  const entry={row,input,name,link,status,retry,del,selected};
+  retry.onclick=()=>{if(entry.failure&&selected)schedule(entry,selected)};
+  entries.push(entry);del.type="button";del.textContent="Remove";
   row.append(input);if(link)row.append(name);else row.append(status,retry);row.append(del);rows.append(row);changed();
-  del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();guard?.check();changed();announce("ပူးတွဲ file စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};if(silent)return entry;if(!link){announce("တင်မည့် file ရွေးပေးပါ။");input.click()}else{input.focus();announce("မျှဝေမည့် file link ထည့်ပေးပါ။")}
+  del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();guard?.check();changed();announce("ပူးတွဲ file စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};
+  if(link){input.focus();announce("မျှဝေမည့် file link ထည့်ပေးပါ။")}
+  return entry;
  }
- for(const [label,link] of [["＋ Add File",false],["＋ Add File Link",true]]){const btn=document.createElement("button");btn.type="button";btn.textContent=label;btn.onclick=()=>add(link);box.append(btn)}
+ for(const [label,link] of [["＋ Add File",false],["＋ Add File Link",true]]){
+  const btn=document.createElement("button");btn.type="button";btn.textContent=label;
+  btn.onclick=()=>{
+   if(entries.length>=25){announce("file ၂၅ ခုအထိသာ တွဲနိုင်ပါတယ်။","error");return}
+   if(link)add();else picker.click();
+  };
+  box.append(btn);
+ }
  function begin(e,file){
   const context=getContext();
   e.asset=null;e.failure=null;e.upload=e.status.dataset.upload="active";
@@ -229,7 +238,7 @@ export function assetPicker(parent,call,getContext,multi=false){
  return {ready,showConflicts:guard?.show,clear(){entries.length=0;rows.replaceChildren();guard?.check();changed()},async collect(call,id,purpose,channelLinks=false){
   const assets=[];
   for(const e of entries){
-   if(e.link?!e.input.value&&!e.name.value:!e.input.files.length)continue;
+   if(e.link?!e.input.value&&!e.name.value:!e.selected)continue;
    // Keep the required API field without asking the user to classify attachments.
    const kind="File";
    if(e.link){const url=new URL(e.input.value);if(url.protocol!=="https:"||url.username||url.password)throw Error("form");assets.push({name:e.name.value.trim()||url.hostname,kind,url:url.href});continue}
