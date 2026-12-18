@@ -282,6 +282,9 @@ export function assetPicker(parent,call,getContext,multi=false,{shared=false,rem
  }
  return {ready,count:()=>entries.length,sharedAssets,
   uploading:()=>entries.some(e=>e.input.disabled),
+  appendSaved(items){
+   for(const item of items)add(null,item);
+  },
   restore(items){
    entries.length=0;rows.replaceChildren();
    for(const item of items)add(null,item);

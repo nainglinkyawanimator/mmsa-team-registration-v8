@@ -1,4 +1,5 @@
-import {assetPicker} from "./task-files.js?v=shared-1";
+import {fileBrowser} from "./file-browser.js?v=server-1";
+import {assetPicker} from "./task-files.js?v=server-1";
 import {announce} from "./feedback.js?v=upload-3";
 
 const normalize=value=>String(value||"").trim().normalize("NFC");
@@ -22,6 +23,9 @@ export function projectFiles(form,call,context,getData,individual){
   const name=normalize(project.value),user=getData().self;
   return name&&user?"mmsa.shared.v1."+user+"."+encodeURIComponent(name):"";
  };
+ fileBrowser({field,call,context,project:()=>getData().admin?normalize(project.value):"",
+  capacity:()=>Math.max(0,25-individual.count()-picker.count()),existing:picker.sharedAssets,
+  insert:items=>picker.appendSaved(items.filter(valid))});
  function save(){
   if(loading||!key)return;
   const record={base,items:picker.sharedAssets()};

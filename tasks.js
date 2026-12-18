@@ -1,10 +1,10 @@
-import {projectFiles} from "./project-files.js?v=shared-1";
+import {projectFiles} from "./project-files.js?v=server-1";
 import {taskLayout,fileNames} from "./task-table.js?v=1";
 import {timePicker,localStamp} from "./time12.js?v=1";
 import {announce,waiting} from "./feedback.js?v=upload-3";
-import {setupShare} from "./share.js?v=shared-1";
+import {setupShare} from "./share.js?v=server-1";
 import {deadlineControls} from "./deadlines.js?v=upload-3";
-import {assetPicker,showHistory} from "./task-files.js?v=shared-1";
+import {assetPicker,showHistory} from "./task-files.js?v=server-1";
 const labels={assigned:"Assigned",accepted:"Accepted",in_progress:"In Progress",blocked:"Blocked",submitted:"Pending Review",revision:"Changes Requested",approved:"Approved",cancelled:"Cancelled"};
 const actions={assigned:["accepted","blocked"],accepted:["in_progress","blocked"],in_progress:["submitted","blocked"],blocked:["in_progress"],revision:["in_progress","blocked"]};
 const verbs={accepted:"Accept",in_progress:"Start Task",blocked:"Request Help",submitted:"Submit for Review",approved:"Approve",revision:"Request Changes"};
