@@ -122,6 +122,7 @@ function setupHistory(form,field,getTasks,getUser){
  form.addEventListener("reset",close);
 }
 
+import {reminderControl} from "./reminders.js?v=remind-1";
 export function initTasks(call){
  let data={tasks:[],people:[]},admin=false,today="",scope="mine",busy=false,requestId=crypto.randomUUID(),loaded=false;
  setupShare(call);
@@ -281,6 +282,7 @@ export function initTasks(call){
  else if(t.note && (!revising||t.note!==revision.note) && t.note!==t.description && t.note!==instructions)text(card,"p",t.note);
  deadlineControls(card,t,data,body=>run(async()=>{const result=await call(body);try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)}));
  showHistory(card,t.events,call,run);
+ if(admin)reminderControl(card,t,call);
  if(linkedTaskId===t.id&&t.status==="approved"){
   const details=[...card.querySelectorAll("details")].filter(el=>el.querySelector("summary")?.textContent.startsWith("Submission"));
   if(details.length)details[details.length-1].open=true;

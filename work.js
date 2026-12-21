@@ -1,7 +1,7 @@
 import {timePicker} from "./time12.js?v=1";
 const choiceLabels={"အသစ်ဖန်တီးခြင်း": "New Animation", "ဆက်လုပ်ခြင်း": "Continue", "ပြန်ပြင်ခြင်း": "Revision", "အတို": "Short", "အရှည်": "Long", "အသစ်တည်းဖြတ်ခြင်း": "New Edit", "ဇာတ်ကောင်ပုံ": "Character", "နောက်ခံပုံ": "Background", "အသုံးအဆောင်ပုံ": "Prop", "အခြား": "Other", "ပုံကြမ်းဆွဲခြင်း": "Sketch", "မျဉ်းသတ်ခြင်း": "Line Art", "အရောင်ခြယ်ခြင်း": "Coloring"};
 import {announce,waiting} from "./feedback.js?v=upload-3";
-import {initTasks} from "./tasks.js?v=server-1";
+import {initTasks} from "./tasks.js?v=remind-1";
 import {roles,progressLabels,tracksSeconds} from "./roles.js?layout=workflow-en-3";
 const $=id=>document.getElementById(id);
 const beginPicker=timePicker($("begin")),endPicker=timePicker($("end"));
@@ -17,7 +17,7 @@ function option(select,value,label){select.add(new Option(label,value))}
 function paragraph(parent,text,tag="p"){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 async function call(body,onProgress){
  const control=new AbortController(),timer=setTimeout(()=>control.abort(),body.action==="archive_file"?130000:18000);
- try{const r=await fetch(body.action==="share"?api.replace("mmsa-work-periods","mmsa-team-share"):api,{method:"POST",credentials:"omit",signal:control.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:app.initData,...body})});
+ try{const r=await fetch(body.action==="reminder"?api.replace("mmsa-work-periods","mmsa-task-reminders"):body.action==="share"?api.replace("mmsa-work-periods","mmsa-team-share"):api,{method:"POST",credentials:"omit",signal:control.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:app.initData,...body})});
  if(onProgress && r.ok && r.headers.get("content-type")?.includes("application/x-ndjson")){
   const reader=r.body.pipeThrough(new TextDecoderStream()).getReader();let buffer="",result;
   function parse(line){
