@@ -1,3 +1,4 @@
+import {localStamp} from "./time12.js?v=1";
 import {sceneGuard} from "./scene-guard.js?v=1";
 import {announce,waiting} from "./feedback.js?v=upload-3";
 function fileSize(bytes){
@@ -79,11 +80,11 @@ async function desktopUpload(file,context,clock,job,call){
  for(;;){const {value,done}=await stream.read();if(done)break;buffer+=value;const lines=buffer.split("\n");buffer=lines.pop();for(const line of lines)parse(line)}
  parse(buffer);if(!url)throw Error("archiveUnknown");return url;
 }
-export function assetPicker(parent,call,getContext,multi=false,{shared=false,remaining=()=>25}={}){
+export function assetPicker(parent,call,getContext,multi=false,{shared=false,revision=false,remaining=()=>25}={}){
  const box=document.createElement("fieldset"),legend=document.createElement("legend"),rows=document.createElement("div");
- legend.textContent="Attachments";box.append(legend,rows);parent.append(box);
+ legend.textContent=revision?"Revision Attachments (Optional)":"Attachments";box.append(legend,rows);parent.append(box);
  const entries=[];
- const guard=multi&&!shared?sceneGuard(box,entries,call,changed,schedule):null;
+ const guard=multi&&!shared&&!revision?sceneGuard(box,entries,call,changed,schedule):null;
  function ready(){
   return !guard?.blocked() && entries.length>0 && entries.every(e=>{
    if(e.saved)return true;
@@ -124,7 +125,7 @@ export function assetPicker(parent,call,getContext,multi=false,{shared=false,rem
  let queue=Promise.resolve();
  if(multi){
   const tip=document.createElement("small");
-  tip.textContent=shared?"Choose a project first. Shared files stay attached for the next assignee.":"Only for this assignee · 25 files and links total across both sections";
+  tip.textContent=revision?"Up to 25 files and links for this revision only.":shared?"Choose a project first. Shared files stay attached for the next assignee.":"Only for this assignee · 25 files and links total across both sections";
   rows.before(tip);
  }
  function schedule(e,file){
@@ -163,7 +164,7 @@ export function assetPicker(parent,call,getContext,multi=false,{shared=false,rem
   for(const file of files){
    const entry=add(file);
    entry.job=crypto.randomUUID();
-   if(multi&&/\.ctproject$/i.test(file.name.trim())){
+   if(guard&&/\.ctproject$/i.test(file.name.trim())){
     entry.scene=file;entry.waiting=true;entry.status.textContent="Waiting for project check";
    }else schedule(entry,file);
   }
@@ -188,7 +189,7 @@ export function assetPicker(parent,call,getContext,multi=false,{shared=false,rem
   del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();guard?.check();changed();announce("ပူးတွဲ file စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};
   if(saved){
    status.dataset.upload="done";
-   status.textContent="✓ Shared"+(saved.size?" · "+fileSize(saved.size):"")+" · ";
+   status.textContent=(revision?"✓ Attached":"✓ Shared")+(saved.size?" · "+fileSize(saved.size):"")+" · ";
    const post=document.createElement("a");
    post.href=saved.url;post.textContent="View";post.target="_blank";post.rel="noopener noreferrer";
    status.append(post);
@@ -293,6 +294,7 @@ export function assetPicker(parent,call,getContext,multi=false,{shared=false,rem
   showConflicts:guard?.show,clear(){entries.length=0;rows.replaceChildren();guard?.check();changed()},async collect(call,id,purpose,channelLinks=false){
   const assets=[];
   for(const e of entries){
+   if(e.saved){assets.push({kind:"File",name:e.saved.name,url:e.saved.url});continue}
    if(e.link?!e.input.value&&!e.name.value:!e.selected)continue;
    // Keep the required API field without asking the user to classify attachments.
    const kind="File";
@@ -305,20 +307,36 @@ export function assetPicker(parent,call,getContext,multi=false,{shared=false,rem
  }};
 }
 export function showHistory(card,events,call,run){
- let version=0;
+ let version=0,round=0;
+ const revisions=(events||[]).filter(e=>e.status==="revision");
+ const stamp=value=>localStamp(new Date(Date.parse(value)+23400000).toISOString());
  for(const e of events||[]){
   const assigned=e.status==="assigned",submitted=e.status==="submitted";
   if(submitted)version++;
   if(assigned&&!e.assets?.length)continue;
   const details=document.createElement("details"),summary=document.createElement("summary");
-  summary.textContent=(assigned?"Task Files":submitted?"Submission · Version "+version:e.status==="revision"?"Revision Notes":"Approved")+(e.assets?.length?" · "+e.assets.length+(e.status==="revision"?" to revise":" attached"):"");
+  if(e.status!=="revision"){
+   summary.textContent=(assigned?"Task Files":submitted?"Submission · Version "+version:"Approved")+(e.assets?.length?" · "+e.assets.length+" attached":"");
+  }
   details.append(summary);card.append(details);
   if(e.note&&!assigned){const p=document.createElement("p");p.textContent=e.note;details.append(p)}
-  if(e.status==="revision"){
-   if(e.assets?.length){const files=document.createElement("p");files.textContent="Revise · "+e.assets.map(a=>a.name).join(", ");details.append(files)}
-   continue;
+  const revision=e.status==="revision";
+  const files=revision?e.revisionAttachments||[]:e.assets||[];
+  if(revision){
+   round++;
+   summary.textContent="Revision History · #"+round+(e.at?" · "+stamp(e.at)+" MMT":"")+" · "+files.length+" attached";
+   details.open=round===revisions.length&&!!files.length;
+   if(e.revisionDeadline){
+    const due=document.createElement("p");due.textContent="Deadline · "+stamp(e.revisionDeadline)+" (Myanmar Time)";details.append(due);
+   }
+   const scope=document.createElement("p");
+   scope.textContent="Revise · "+(e.assets?.length?e.assets.map(a=>a.name).join(", "):"All Files");
+   details.append(scope);
+   if(files.length){
+    const title=document.createElement("strong");title.textContent="Revision Attachments";details.append(title);
+   }
   }
-  (e.assets||[]).forEach((asset,index)=>{const btn=document.createElement("button");btn.type="button";const privateFile=assigned && /^https:\/\/t\.me\/c\/3777809561\/[1-9]\d*$/.test(asset.url||"");
+  files.forEach((asset,index)=>{const btn=document.createElement("button");btn.type="button";const privateFile=(assigned||revision) && /^https:\/\/t\.me\/c\/3777809561\/[1-9]\d*$/.test(asset.url||"");
    btn.textContent=(privateFile?"Download via Bot Chat · ":"")+(asset.kind&&asset.kind!=="File"?asset.kind+" · ":"")+asset.name;details.append(btn);btn.onclick=()=>run(async()=>{
    if(privateFile){
     const response=await call({action:"receive_file",event:e.id,index});

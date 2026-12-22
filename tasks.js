@@ -4,7 +4,8 @@ import {timePicker,localStamp} from "./time12.js?v=1";
 import {announce,waiting} from "./feedback.js?v=upload-3";
 import {setupShare} from "./share.js?v=server-1";
 import {deadlineControls} from "./deadlines.js?v=upload-3";
-import {assetPicker,showHistory} from "./task-files.js?v=server-1";
+import {assetPicker,showHistory} from "./task-files.js?v=revision-1";
+import {fileBrowser} from "./file-browser.js?v=server-1";
 const labels={assigned:"Assigned",accepted:"Accepted",in_progress:"In Progress",blocked:"Blocked",submitted:"Pending Review",revision:"Changes Requested",approved:"Approved",cancelled:"Cancelled"};
 const actions={assigned:["accepted","blocked"],accepted:["in_progress","blocked"],in_progress:["submitted","blocked"],blocked:["in_progress"],revision:["in_progress","blocked"]};
 const verbs={accepted:"Accept",in_progress:"Start Task",blocked:"Request Help",submitted:"Submit for Review",approved:"Approve",revision:"Request Changes"};
@@ -307,8 +308,17 @@ export function initTasks(call){
   scopePicker=()=>choices.flatMap((c,i)=>c.checked?[i]:[]);
   card.append(field);
  }
- let revisionDate,revisionTime,duePanel;
+ let revisionDate,revisionTime,duePanel,revisionPicker;
  if(next.includes("revision")){
+  const context=()=>({id:t.id,purpose:"assign"});
+  revisionPicker=assetPicker(card,call,context,true,{revision:true});
+  const field=card.lastElementChild;
+  field.className="revisionAttachments";
+  const hint=document.createElement("small");
+  hint.textContent="For a new .ctProject, use Add File. Browse File Server requires Desktop Manager.";
+  field.append(hint);
+  fileBrowser({field,call,context,project:()=>t.project||t.title,capacity:()=>25-revisionPicker.count(),
+   existing:revisionPicker.sharedAssets,insert:items=>revisionPicker.appendSaved(items)});
   duePanel=document.createElement("fieldset");duePanel.className="revisionDue";
   text(duePanel,"legend","Revision Deadline · Myanmar Time");
   function dueField(title,type){
@@ -331,23 +341,25 @@ export function initTasks(call){
  }
  const approvalInput=next.includes("approved")?approvalField(card):null;
  if(approvalInput){
-  const scope=card.querySelector(".revisionScope")||duePanel;
+  const scope=card.querySelector(".revisionScope, .revisionAttachments")||duePanel;
   scope.before(approvalInput.parentElement);
  }
  for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=t.status==="revision"&&status==="in_progress"?"Start Revision":supplement&&status==="submitted"?"Add to Submission":verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";if(status==="approved")approvalInput.parentElement.after(btn);else card.append(btn);
  btn.onclick=()=>run(async()=>{
   const revisionFiles=status==="revision"?scopePicker?.():undefined;
   if(revisionFiles&&!revisionFiles.length){card.querySelector(".revisionScope input").focus();return "Select a project file or All Files to revise."}
-  let revisionDeadline;
+  let revisionDeadline,revisionAttachments;
   if(status==="revision"){
    const invalid=duePanel.querySelector(":invalid");
    if(invalid){duePanel.scrollIntoView({block:"center"});return "Select the revision date, hour, minute and AM/PM."}
    revisionDeadline=revisionDate.value+"T"+revisionTime.value;
    const due=Date.parse(revisionDeadline+":00+06:30");
    if(!Number.isFinite(due)||due<=Date.now()){duePanel.scrollIntoView({block:"center"});throw Error("revisionDeadline")}
+   if(revisionPicker.count()&&!revisionPicker.ready())return "Finish uploading, check HTTPS links or remove incomplete attachments.";
+   revisionAttachments=await revisionPicker.collect(call,t.id,"assign",true);
   }
   const reviewEvent=(status==="revision"||status==="approved")?[...(t.events||[])].reverse().find(e=>e.status==="submitted")?.id:t.status==="revision"&&status==="in_progress"?revision?.id:undefined;
-  const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(supplement&&status==="submitted"&&!assets.length)return "ထပ်တင်မည့် file ကို အရင်ရွေးပါ။";if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,approvalNote:status==="approved"?approvalInput.value.trim():undefined,revisionDeadline,revisionFiles,reviewEvent,note:value,operationId,assets,attachToSubmission:supplement&&status==="submitted"});try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
+  const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(supplement&&status==="submitted"&&!assets.length)return "ထပ်တင်မည့် file ကို အရင်ရွေးပါ။";if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,approvalNote:status==="approved"?approvalInput.value.trim():undefined,revisionDeadline,revisionFiles,revisionAttachments,reviewEvent,note:value,operationId,assets,attachToSubmission:supplement&&status==="submitted"});try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
  if(admin&&["accepted","in_progress","submitted","revision"].includes(t.status)){
   const open=document.createElement("button");
   open.type="button";open.className="manualApprove";open.textContent="Manual Approve";
