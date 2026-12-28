@@ -10,10 +10,12 @@ export function fileNames(t){
   try{return a.name&&(!a.url||a.name!==new URL(a.url).hostname)}catch{return !!a.name}
  }).map(a=>a.name);
 }
-export function taskLayout(box,labels,date){
+export function taskLayout(box,labels,date,folderActions=()=>null){
  const records=new WeakMap();
  function remember(card,task,review=false,open=false){
-  records.set(card,{task,review,open});
+  const folders=folderActions(task);
+  records.set(card,{task,review,open,folders});
+  if(folders)card.firstElementChild.after(folders);
  }
  function pair(card){
   const state=records.get(card),{task:t,review}=state;
@@ -21,6 +23,7 @@ export function taskLayout(box,labels,date){
   const project=node("td"),person=node("td"),files=node("td"),status=node("td"),deadline=node("td"),action=node("td");
   project.append(node("strong",t.project||t.title));
   if(t.project)project.append(node("small",t.title));
+  if(state.folders)project.append(state.folders);
   person.append(node("span",t.person),node("small",t.position));
   const names=fileNames(t);
   const list=node("span",names.length?names.slice(0,2).join(", "):"—","filePreview");
@@ -47,7 +50,13 @@ export function taskLayout(box,labels,date){
  }
  function layout(cards){
   if(!cards.length)return;
-  if(!wide.matches){box.replaceChildren(...cards);return}
+  if(!wide.matches){
+   for(const card of cards){
+    const folders=records.get(card).folders;
+    if(folders)card.firstElementChild.after(folders);
+   }
+   box.replaceChildren(...cards);return
+  }
   const table=node("table","","taskTable"),head=table.createTHead().insertRow(),body=table.createTBody();
   table.setAttribute("aria-label","Tasks · Myanmar Time");
   for(const title of ["Project","Member","Files","Status","Deadline","Action"]){

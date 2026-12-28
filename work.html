@@ -182,6 +182,11 @@ dialog.serverFiles{width:min(620px,94vw);max-height:85dvh;padding:20px;border:1p
 .reminderDialog summary{cursor:pointer;font-weight:600;padding:12px 0;border-top:1px solid #8496a566}
 .reminderDialog [role=status]{font-weight:600}
 .reminderDialog [hidden]{display:none}
+
+.folderActions{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.folderActions button.folderLink{width:auto;min-height:30px;font-size:13px;font-weight:600;margin:0;padding:3px 9px;line-height:1.4;border:1px solid #78969970;border-radius:7px;color:var(--tg-theme-link-color,#086a61);background:transparent}
+.folderActions button.folderLink:hover{background:#589c931a}
+.folderActions button.folderLink:disabled{opacity:.55}
 </style></head><body><main><p id="appStatus" role="status" aria-live="polite" aria-atomic="true" data-state="busy">Opening app…</p><header><p>MMSA Team Management</p><div class="workTitle"><h1>Daily Work Log</h1>
 <button id="screen" type="button" hidden aria-label="Full Screen" aria-pressed="false">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -224,4 +229,4 @@ dialog.serverFiles{width:min(620px,94vw);max-height:85dvh;padding:20px;border:1p
 <div id="production"><label>New Footage Completed</label><div class="row"><label>Minutes<input id="minutes" type="number" min="0" step="1" value="0"></label><label>Seconds<input id="seconds" type="number" min="0" max="59" step="1" value="0"></label></div></div>
 <div id="finalDuration"><label>Final Video Duration</label><div class="row"><label>Minutes<input id="fm" type="number" min="0" step="1"></label><label>Seconds<input id="fs" type="number" min="0" max="59" step="1"></label></div></div></div>
 <div class="row"><button id="save" type="submit">Save</button><button id="cancel" type="button">Close</button></div></fieldset></form></section>
-<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?v=revision-1"></script></body></html>
+<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?v=folder-1"></script></body></html>

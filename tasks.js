@@ -1,5 +1,5 @@
 import {projectFiles} from "./project-files.js?v=server-1";
-import {taskLayout,fileNames} from "./task-table.js?v=1";
+import {taskLayout,fileNames} from "./task-table.js?v=folder-1";
 import {timePicker,localStamp} from "./time12.js?v=1";
 import {announce,waiting} from "./feedback.js?v=upload-3";
 import {setupShare} from "./share.js?v=server-1";
@@ -153,7 +153,36 @@ export function initTasks(call){
  }
  const roleFilter=$("taskRole"),memberFilter=$("taskMember");
  const taskRole=t=>t.position?.trim()||"Unspecified Role";
- const layout=taskLayout($("taskCards"),labels,date);
+ function folderActions(task){
+  if(!admin||!task.project||!/Windows/i.test(navigator.userAgent))return null;
+  const group=document.createElement("div");group.className="folderActions";
+  for(const kind of ["project","raw"]){
+   if(kind==="raw"&&task.position?.trim().toLowerCase()!=="animator")continue;
+   const button=document.createElement("button");button.type="button";button.className="folderLink";
+   button.textContent=kind==="raw"?"RAW":"Open Folder";
+   button.title=button.textContent+" · "+task.project;
+   button.onclick=async()=>{
+    const finish=waiting("Opening "+task.project+"…");
+    for(const b of group.children)b.disabled=true;
+    try{
+     const {ticket}=await call({action:"desktop_ticket",id:task.id,purpose:"assign"});
+     const response=await fetch("http://127.0.0.1:18783/open-folder?kind="+kind,{
+      method:"POST",credentials:"omit",redirect:"error",headers:{"X-MMSA-Ticket":ticket},signal:AbortSignal.timeout(16000)});
+     if(response.status===403)return finish("Use the same admin account in Telegram and Desktop Manager.","error");
+     if(!response.ok)throw Error("manager");
+     const {result}=await response.json();
+     if(result==="opened")finish(task.project+" · "+(kind==="raw"?"RAW folder":"Project folder")+" opened.");
+     else if(result==="sync")finish("Desktop Manager is syncing. Try again shortly.","error");
+     else finish(task.project+" · Desktop Manager ရဲ့ Project Folder Manager မှာ Folder ချိတ်ထားတာ စစ်ပေးပါ။","error");
+    }catch{
+     finish("MMSA Desktop Manager ဗားရှင်းအသစ်ကို ဖွင့်ပြီး Upload ready ဖြစ်မှ ထပ်နှိပ်ပါ။","error");
+    }finally{for(const b of group.children)b.disabled=false}
+   };
+   group.append(button);
+  }
+  return group;
+ }
+ const layout=taskLayout($("taskCards"),labels,date,folderActions);
  let linkedTaskId="";
  const preset=$("datePreset"),from=$("assignedFrom"),to=$("assignedTo");
  const myanmarDay=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Yangon",year:"numeric",month:"2-digit",day:"2-digit"});
