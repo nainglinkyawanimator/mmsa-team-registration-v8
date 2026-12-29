@@ -63,7 +63,7 @@ export function projectFiles(form,call,context,getData,individual){
  project.addEventListener("input",load);
  project.addEventListener("change",load);
  return {
-  load,count:picker.count,ready:()=>key===currentKey()&&picker.ready(),
+  load,count:picker.count,uploading:picker.uploading,ready:()=>key===currentKey()&&picker.ready(),
   committed(id){base=id;save()},
   forTask(name){
    if(!picker.count())return [];

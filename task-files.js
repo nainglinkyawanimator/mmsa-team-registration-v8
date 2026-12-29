@@ -189,7 +189,7 @@ export function assetPicker(parent,call,getContext,multi=false,{shared=false,rev
   del.onclick=()=>{entries.splice(entries.indexOf(entry),1);row.remove();guard?.check();changed();announce("ပူးတွဲ file စာရင်းမှ ဖယ်ရှားပြီးပါပြီ။")};
   if(saved){
    status.dataset.upload="done";
-   status.textContent=(revision?"✓ Attached":"✓ Shared")+(saved.size?" · "+fileSize(saved.size):"")+" · ";
+   status.textContent=(shared?"✓ Shared":"✓ Attached")+(saved.size?" · "+fileSize(saved.size):"")+" · ";
    const post=document.createElement("a");
    post.href=saved.url;post.textContent="View";post.target="_blank";post.rel="noopener noreferrer";
    status.append(post);
