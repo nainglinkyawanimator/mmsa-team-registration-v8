@@ -12,10 +12,14 @@ export function fileNames(t){
 }
 export function taskLayout(box,labels,date,folderActions=()=>null){
  const records=new WeakMap();
+ function placeFolders(card,folders){
+  const files=card.querySelector(".taskHistoryFiles");
+  (files||card).firstElementChild.after(folders);
+ }
  function remember(card,task,review=false,open=false){
   const folders=folderActions(task);
   records.set(card,{task,review,open,folders});
-  if(folders)card.firstElementChild.after(folders);
+  if(folders)placeFolders(card,folders);
  }
  function pair(card){
   const state=records.get(card),{task:t,review}=state;
@@ -44,7 +48,15 @@ export function taskLayout(box,labels,date,folderActions=()=>null){
    top.classList.toggle("expanded",open);
   }
   toggle(state.open);
-  button.onclick=()=>toggle(!state.open);
+  button.onclick=()=>{
+   toggle(!state.open);
+   if(state.open&&card.classList.contains("teamDetail")){
+    const bounds=details.getBoundingClientRect();
+    if(bounds.bottom>window.innerHeight&&top.getBoundingClientRect().top>100){
+     top.scrollIntoView({block:"start"});
+    }
+   }
+  };
   action.append(button);top.append(project,person,files,status,deadline,action);
   return [top,details];
  }
@@ -53,7 +65,7 @@ export function taskLayout(box,labels,date,folderActions=()=>null){
   if(!wide.matches){
    for(const card of cards){
     const folders=records.get(card).folders;
-    if(folders)card.firstElementChild.after(folders);
+    if(folders)placeFolders(card,folders);
    }
    box.replaceChildren(...cards);return
   }

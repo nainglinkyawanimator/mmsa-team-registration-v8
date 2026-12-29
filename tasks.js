@@ -1,5 +1,5 @@
 import {projectFiles} from "./project-files.js?v=server-1";
-import {taskLayout,fileNames} from "./task-table.js?v=folder-1";
+import {taskLayout,fileNames} from "./task-table.js?v=columns-1";
 import {timePicker,localStamp} from "./time12.js?v=1";
 import {announce,waiting} from "./feedback.js?v=upload-3";
 import {setupShare} from "./share.js?v=server-1";
@@ -229,7 +229,7 @@ export function initTasks(call){
  async function refresh(){data=await call({action:"tasks"});fillRoleFilter();fillMemberFilter();fillPicker();render()}
  async function run(fn,{topOnly=false}={}){if(busy)return;busy=true;const panel=$("taskPanel");panel.inert=true;
  const label=document.activeElement?.closest("button")?.textContent;
- const finish=waiting((label?label+" · ":"")+"Processing…");message.textContent="Please wait…";try{const result=await fn()||"Done.";message.textContent=topOnly?"":result;finish(result)}catch(e){message.textContent=({revisionDeadline:"Choose a future revision date and time (Myanmar Time).",alreadyAssigned:"Already Assigned. Check Project Files.",fileRequired:"Attach a project file or HTTPS link first.",attachmentIncomplete:"file တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ file အောက်က အခြေအနေကို စစ်ပါ။ ပြန်တင်လိုမှ «Retry Upload» ကို နှိပ်ပါ။",category:"file အမျိုးအစားအမည်ကို စာလုံး ၆၀ အတွင်း ဖြည့်ပေးပါ။",startBot:"bot chat ကို ဖွင့်ပြီး Start နှိပ်ပါ။ ပြီးရင် file ယူရန် ပြန်နှိပ်ပါ။",copyFailed:"မူရင်း file ကို ပို့မရပါ။ တာဝန်ပေးသူထံ file ပြန်စစ်ခိုင်းပါ။",fileUnknown:"ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ bot chat ထဲ အရင်စစ်ပါ။",fileWait:"ခဏစောင့်ပြီးမှ file ယူရန် ပြန်နှိပ်ပါ။",desktopOffline:"MMSA Desktop Manager သို့မဟုတ် MMSA Upload ကို ဖွင့်ပေးပါ။",desktopAccount:"ကွန်ပျူတာ Telegram အကောင့်နှင့် အသုံးပြုခွင့် ပြန်စစ်ပေးပါ။",archiveUnknown:"Telegram ဆီ ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ channel ထဲတွင် file ရောက်ပါက စာ link ကို ကူးတွဲပေးပါ။",archiveBusy:"channel သို့ file ပို့နေပါသည်။ ခဏနေ ပြန်စမ်းပေးပါ။",archiveRejected:"channel သို့ file ပို့မရသေးပါ။ ပြန်ကြိုးစားပေးပါ။",pastDue:"နောက်ဆုံးတင်ရမည့် ရက်နှင့်အချိန်ကို ယခုအချိန်ထက် နောက်ကျအောင် ရွေးပေးပါ။",telegram:"Telegram ချိတ်ဆက်ချိန် ကုန်သွားပါပြီ။ ဖြည့်ထားသည့်စာကို ကူးထားပြီး Bot မှ form ပြန်ဖွင့်ပါ။",expired:"တောင်းဆိုထားသည့်အချိန် ကျော်သွားပါပြီ။ မူလအချိန်အတိုင်း ထားမည်ကို ရွေးပြီး အချိန်အသစ် ပြန်တောင်းနိုင်ပါတယ်။",fileSize:"ဖိုင်အရွယ်အစား ကန့်သတ်ချက် ကျော်နေပါတယ်။",upload:"file တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။";finish(message.textContent,"error")}finally{panel.inert=false;busy=false}}
+ const finish=waiting((label?label+" · ":"")+"Processing…");message.textContent="Please wait…";try{const result=await fn()||"Done.";message.textContent=topOnly||scope==="team"&&!$("taskList").hidden?"":result;finish(result)}catch(e){message.textContent=({revisionDeadline:"Choose a future revision date and time (Myanmar Time).",alreadyAssigned:"Already Assigned. Check Project Files.",fileRequired:"Attach a project file or HTTPS link first.",attachmentIncomplete:"file တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ file အောက်က အခြေအနေကို စစ်ပါ။ ပြန်တင်လိုမှ «Retry Upload» ကို နှိပ်ပါ။",category:"file အမျိုးအစားအမည်ကို စာလုံး ၆၀ အတွင်း ဖြည့်ပေးပါ။",startBot:"bot chat ကို ဖွင့်ပြီး Start နှိပ်ပါ။ ပြီးရင် file ယူရန် ပြန်နှိပ်ပါ။",copyFailed:"မူရင်း file ကို ပို့မရပါ။ တာဝန်ပေးသူထံ file ပြန်စစ်ခိုင်းပါ။",fileUnknown:"ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ bot chat ထဲ အရင်စစ်ပါ။",fileWait:"ခဏစောင့်ပြီးမှ file ယူရန် ပြန်နှိပ်ပါ။",desktopOffline:"MMSA Desktop Manager သို့မဟုတ် MMSA Upload ကို ဖွင့်ပေးပါ။",desktopAccount:"ကွန်ပျူတာ Telegram အကောင့်နှင့် အသုံးပြုခွင့် ပြန်စစ်ပေးပါ။",archiveUnknown:"Telegram ဆီ ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ channel ထဲတွင် file ရောက်ပါက စာ link ကို ကူးတွဲပေးပါ။",archiveBusy:"channel သို့ file ပို့နေပါသည်။ ခဏနေ ပြန်စမ်းပေးပါ။",archiveRejected:"channel သို့ file ပို့မရသေးပါ။ ပြန်ကြိုးစားပေးပါ။",pastDue:"နောက်ဆုံးတင်ရမည့် ရက်နှင့်အချိန်ကို ယခုအချိန်ထက် နောက်ကျအောင် ရွေးပေးပါ။",telegram:"Telegram ချိတ်ဆက်ချိန် ကုန်သွားပါပြီ။ ဖြည့်ထားသည့်စာကို ကူးထားပြီး Bot မှ form ပြန်ဖွင့်ပါ။",expired:"တောင်းဆိုထားသည့်အချိန် ကျော်သွားပါပြီ။ မူလအချိန်အတိုင်း ထားမည်ကို ရွေးပြီး အချိန်အသစ် ပြန်တောင်းနိုင်ပါတယ်။",fileSize:"ဖိုင်အရွယ်အစား ကန့်သတ်ချက် ကျော်နေပါတယ်။",upload:"file တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။";finish(message.textContent,"error")}finally{panel.inert=false;busy=false}}
  function text(box,tag,value){const el=document.createElement(tag);el.textContent=value;box.append(el)}
  $("resetTasks").onclick=()=>{
   linkedTaskId="";roleFilter.value=memberFilter.value=statusFilter.value=preset.value=from.value=to.value="";
@@ -269,14 +269,24 @@ export function initTasks(call){
  }));
  }
  function taskCard(t){
- const card=document.createElement("article");card.className="entry";card.dataset.taskId=t.id;
+ const entry=document.createElement("article");entry.className="entry";entry.dataset.taskId=t.id;
+ const team=admin&&scope==="team";
+ function column(cls,title){
+  if(!team)return entry;
+  const part=document.createElement("div");part.className=cls;
+  text(part,"h4",title);entry.append(part);return part;
+ }
+ if(team)entry.classList.add("teamDetail");
+ let card=column("taskInfo","Task Details");
+ const history=column("taskHistoryFiles","Files & History");
+ const controls=column("taskActions","Actions");
  text(card,"h3",[t.project,t.title].filter(Boolean).join(" · "));text(card,"p",[t.person,t.position,labels[t.status],date(t)&&((t.events||[]).some(e=>e.status==="revision")?"Revision Deadline · ":"Due ")+date(t)].filter(Boolean).join(" · "));
  if(scope==="team"&&t.created_at)text(card,"small","Assigned "+assignedDay(t));
  if(t.deadline&&Date.parse(t.deadline)<Date.now()&&!["approved","cancelled"].includes(t.status))text(card,"strong","Overdue");
  const sources=(t.events||[]).filter(e=>e.status==="assigned").flatMap(e=>e.assets||[]);
  const names=fileNames(t);
- if(names.length)text(card,"p",(names.length===1?"Project File — ":"Project Files — ")+names.join(", "));
- else if(sources.length)text(card,"p","Project File — Name unavailable");
+ if(names.length)text(history,"p",(names.length===1?"Project File — ":"Project Files — ")+names.join(", "));
+ else if(sources.length)text(history,"p","Project File — Name unavailable");
  if(t.description)text(card,"p","Deliverable — "+t.description);
  const instructions=assignmentNote(t);
  if(instructions){
@@ -310,17 +320,32 @@ export function initTasks(call){
   }
  }else if(t.status==="cancelled"&&t.note)text(card,"p","Cancellation Reason — "+t.note);
  else if(t.note && (!revising||t.note!==revision.note) && t.note!==t.description && t.note!==instructions)text(card,"p",t.note);
+ card=controls;
  deadlineControls(card,t,data,body=>run(async()=>{const result=await call(body);try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)}));
- showHistory(card,t.events,call,run);
- if(admin)reminderControl(card,t,call);
+ showHistory(history,t.events,call,run);
+ if(team&&history.childElementCount===1)text(history,"small","No files attached.");
+ if(admin&&!team)reminderControl(card,t,call);
  if(linkedTaskId===t.id&&t.status==="approved"){
-  const details=[...card.querySelectorAll("details")].filter(el=>el.querySelector("summary")?.textContent.startsWith("Submission"));
+  const details=[...history.querySelectorAll("details")].filter(el=>el.querySelector("summary")?.textContent.startsWith("Submission"));
   if(details.length)details[details.length-1].open=true;
  }
  const next=t.status==="submitted"&&admin?["approved","revision"]:t.assignee_id===data.self?(actions[t.status]||[]):[];
  const supplement=t.status==="submitted"&&t.assignee_id===data.self;
  if(supplement)next.push("submitted");
- let scopePicker;
+ let scopePicker,revisionPanel;
+ if(next.includes("revision")){
+  const toggle=document.createElement("button");
+  toggle.type="button";toggle.className="revisionToggle";toggle.textContent="Request Changes";toggle.setAttribute("aria-label","Request Changes");
+  revisionPanel=document.createElement("div");revisionPanel.className="revisionPanel";
+  revisionPanel.id="changes-"+t.id;revisionPanel.hidden=true;
+  toggle.setAttribute("aria-controls",revisionPanel.id);
+  toggle.setAttribute("aria-expanded","false");
+  toggle.onclick=()=>{
+   revisionPanel.hidden=!revisionPanel.hidden;
+   toggle.setAttribute("aria-expanded",String(!revisionPanel.hidden));
+  };
+  card.append(toggle,revisionPanel);
+ }
  if(next.includes("revision")&&sources.length){
   const field=document.createElement("fieldset");field.className="revisionScope";
   text(field,"legend","Request Changes · Files to revise");
@@ -335,13 +360,13 @@ export function initTasks(call){
    for(const c of choices)c.onchange=()=>{all.checked=choices.every(x=>x.checked);all.indeterminate=!all.checked&&choices.some(x=>x.checked)};
   }else choices[0].checked=true;
   scopePicker=()=>choices.flatMap((c,i)=>c.checked?[i]:[]);
-  card.append(field);
+  revisionPanel.append(field);
  }
  let revisionDate,revisionTime,duePanel,revisionPicker;
  if(next.includes("revision")){
   const context=()=>({id:t.id,purpose:"assign"});
-  revisionPicker=assetPicker(card,call,context,true,{revision:true});
-  const field=card.lastElementChild;
+  revisionPicker=assetPicker(revisionPanel,call,context,true,{revision:true});
+  const field=revisionPanel.lastElementChild;
   field.className="revisionAttachments";
   const hint=document.createElement("small");
   hint.textContent="For a new .ctProject, use Add File. Browse File Server requires Desktop Manager.";
@@ -358,10 +383,10 @@ export function initTasks(call){
   revisionDate=dueField("Due Date","date");revisionDate.min=today;
   revisionTime=dueField("Due Time","time");timePicker(revisionTime);
   text(duePanel,"small","Required for Request Changes only.");
-  card.append(duePanel);
+  revisionPanel.append(duePanel);
  }
  let note;
- if(next.some(s=>["blocked","submitted","revision"].includes(s))){note=document.createElement("textarea");note.placeholder=next.includes("revision")?"Revision note · What needs to change?":"Describe the issue, add a file link, or leave review notes";note.maxLength=800;card.append(note)}
+ if(next.some(s=>["blocked","submitted","revision"].includes(s))){note=document.createElement("textarea");note.placeholder=next.includes("revision")?"Revision note · What needs to change?":"Describe the issue, add a file link, or leave review notes";note.maxLength=800;(revisionPanel||card).append(note)}
  const resultFiles=next.includes("submitted")?assetPicker(card,call,()=>({id:t.id,purpose:"submit"})):null;
  const operationId=crypto.randomUUID();
  function approvalField(container){
@@ -370,10 +395,13 @@ export function initTasks(call){
  }
  const approvalInput=next.includes("approved")?approvalField(card):null;
  if(approvalInput){
-  const scope=card.querySelector(".revisionScope, .revisionAttachments")||duePanel;
-  scope.before(approvalInput.parentElement);
+  card.querySelector(".revisionToggle").before(approvalInput.parentElement);
  }
- for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=t.status==="revision"&&status==="in_progress"?"Start Revision":supplement&&status==="submitted"?"Add to Submission":verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";if(status==="approved")approvalInput.parentElement.after(btn);else card.append(btn);
+ for(const status of next){const btn=document.createElement("button");btn.type="button";btn.textContent=t.status==="revision"&&status==="in_progress"?"Start Revision":supplement&&status==="submitted"?"Add to Submission":verbs[status];btn.disabled=status==="in_progress"&&!!t.prerequisite_id&&t.prerequisite_status!=="approved";if(status==="approved"){
+   btn.className="approveAction";approvalInput.parentElement.after(btn);
+  }else if(status==="revision"){
+   btn.textContent="Send Revision Request";revisionPanel.append(btn);
+  }else card.append(btn);
  btn.onclick=()=>run(async()=>{
   const revisionFiles=status==="revision"?scopePicker?.():undefined;
   if(revisionFiles&&!revisionFiles.length){card.querySelector(".revisionScope input").focus();return "Select a project file or All Files to revise."}
@@ -389,6 +417,7 @@ export function initTasks(call){
   }
   const reviewEvent=(status==="revision"||status==="approved")?[...(t.events||[])].reverse().find(e=>e.status==="submitted")?.id:t.status==="revision"&&status==="in_progress"?revision?.id:undefined;
   const value=note?.value.trim()||"";const assets=status==="submitted"?await resultFiles.collect(call,t.id,"submit"):[];if(supplement&&status==="submitted"&&!assets.length)return "ထပ်တင်မည့် file ကို အရင်ရွေးပါ။";if(["blocked","submitted","revision"].includes(status)&&!value&&!assets.length){note.focus();return "အကြောင်းအရာ ဖြည့်ပေးပါ။"}const result=await call({action:"transition",id:t.id,previous:t.status,next:status,approvalNote:status==="approved"?approvalInput.value.trim():undefined,revisionDeadline,revisionFiles,revisionAttachments,reviewEvent,note:value,operationId,assets,attachToSubmission:supplement&&status==="submitted"});try{await refresh()}catch{return "Saved. တာဝန်စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}return feedback(result)})}
+ if(team)reminderControl(card,t,call);
  if(admin&&["accepted","in_progress","submitted","revision"].includes(t.status)){
   const open=document.createElement("button");
   open.type="button";open.className="manualApprove";open.textContent="Manual Approve";
@@ -446,7 +475,7 @@ export function initTasks(call){
   };
   card.append(open,dialog);
  }
- return card;
+ return entry;
  }
  let checking=false;
  async function syncVisibleAssignments(){
@@ -461,10 +490,11 @@ export function initTasks(call){
    for(const card of visible){
     const t=latest.tasks.find(item=>item.id===card.dataset.taskId);
     if(!card.isConnected||!t||t.status==="assigned")continue;
-    const draft=card.querySelector(":scope > textarea")?.value;
+    const draft=card.querySelector(":scope > textarea, .taskActions > textarea")?.value;
     if(card.querySelector("form:not([hidden])")||card.contains(document.activeElement)&&document.activeElement.matches("input,textarea,select"))continue;
     const replacement=taskCard(t);
-    if(draft&&replacement.querySelector(":scope > textarea"))replacement.querySelector(":scope > textarea").value=draft;
+    const nextDraft=replacement.querySelector(":scope > textarea, .taskActions > textarea");
+    if(draft&&nextDraft)nextDraft.value=draft;
     layout.replace(card,replacement,t,admin&&t.status==="submitted");
     data.tasks[data.tasks.findIndex(item=>item.id===t.id)]=t;
    }
