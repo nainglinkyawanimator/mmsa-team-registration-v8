@@ -42,6 +42,29 @@ document.addEventListener("invalid",event=>{
  announce(label+" ကို ပြန်စစ်ပြီး ဖြည့်ပေးပါ။","error");
 },true);
 const taskUI=initTasks(call);
+const minimize=$("minimize");
+minimize.onclick=async()=>{
+ if(minimize.disabled||!state?.admin)return;
+ minimize.disabled=true;
+ minimize.setAttribute("aria-busy","true");
+ const finish=waiting("Minimizing…");
+ try{
+  const {ticket}=await call({action:"desktop_ticket",purpose:"assign",id:crypto.randomUUID()});
+  const response=await fetch("http://127.0.0.1:18783/minimize",{
+   method:"POST",credentials:"omit",redirect:"error",headers:{"X-MMSA-Ticket":ticket},
+   signal:AbortSignal.timeout(14000)
+  });
+  if(response.status===409)return finish("MMSA Mini App window ကို ရှာမတွေ့ပါ။ Telegram Desktop မှာ ပြန်စမ်းပါ။","error");
+  if(response.status===403)return finish("Desktop Manager နဲ့ Telegram မှာ တူညီတဲ့ Admin အကောင့် သုံးပါ။","error");
+  if(!response.ok||!(await response.json()).minimized)throw Error("manager");
+  finish();
+ }catch{
+  finish("Minimize မလုပ်နိုင်သေးပါ။ MMSA Desktop Manager အသစ်မှာ Upload ready ဖြစ်မဖြစ် စစ်ပါ။","error");
+ }finally{
+  minimize.disabled=false;
+  minimize.removeAttribute("aria-busy");
+ }
+};
 function workFields(){return roles[state.position]??[]}
 function buildFields(){
  taskUI.fillPicker();
@@ -149,7 +172,9 @@ async function load(note=""){
  }
  received=true;
  if(sequence!==revision){finish();return}
- state=data;const tasksReady=await taskUI.enable(data.admin,data.today);if(sequence!==revision){finish();return}$("day").value=data.day;$("day").max=data.today;$("scopeWrap").hidden=!data.admin;
+ state=data;
+ minimize.hidden=!(data.admin&&/Windows/i.test(navigator.userAgent)&&app?.platform==="tdesktop");
+ const tasksReady=await taskUI.enable(data.admin,data.today);if(sequence!==revision){finish();return}$("day").value=data.day;$("day").max=data.today;$("scopeWrap").hidden=!data.admin;
  $("live").textContent=data.open?"Finish Session":"Start Session";
  $("current").textContent=data.open?"In Progress — "+data.open.project+" · "+clock(data.open.started_at)+" မှ စတင်သည်။":"All times are in Myanmar Time.";
  $("workspace").hidden=false;$("retry").hidden=tasksReady;$("message").textContent=note;report();finish([note,tasksReady?"Ready. Choose an action.":"တာဝန်စာရင်း ဖတ်မရသေးပါ။ Refresh နှိပ်ပါ။"].filter(Boolean).join(" "),tasksReady?"ready":"error");
