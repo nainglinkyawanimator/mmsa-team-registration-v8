@@ -153,6 +153,7 @@ export function initTasks(call){
   const local=new Date(Date.parse(t.deadline)+23400000).toISOString();
   return local.slice(17,19)==="59"?local.slice(0,10):localStamp(local)+" (Myanmar Time)";
  }
+ const storyFilter=$("taskStory"),storyMembers=$("storyMembers");
  const roleFilter=$("taskRole"),memberFilter=$("taskMember");
  const taskRole=t=>t.position?.trim()||"Unspecified Role";
  function folderActions(task){
@@ -207,20 +208,67 @@ export function initTasks(call){
  const statusFilter=$("taskStatus");
  for(const [value,label] of Object.entries(labels))statusFilter.add(new Option(label,value));
  statusFilter.onchange=preset.onchange=from.onchange=to.onchange=()=>{linkedTaskId="";render()};
+ const storyName=t=>(t.project||"").trim().normalize();
+ const inStory=t=>!storyFilter.value||storyName(t)===storyFilter.value;
+ function fillStories(){
+  const previous=storyFilter.value;
+  const recent=new Map();
+  for(const t of data.tasks){
+   const name=storyName(t);
+   if(name)recent.set(name,Math.max(recent.get(name)||0,Date.parse(t.created_at)||0));
+  }
+  storyFilter.replaceChildren(new Option("All Projects",""));
+  for(const [name] of [...recent].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"my")))
+   storyFilter.add(new Option(name,name));
+  if(recent.has(previous))storyFilter.value=previous;
+ }
+ function clearTaskFilters(){
+  linkedTaskId="";roleFilter.value=memberFilter.value=statusFilter.value=preset.value=from.value=to.value="";
+  fillRoleFilter();fillMemberFilter();
+ }
+ storyFilter.onchange=()=>{clearTaskFilters();render()};
+ function showStoryMembers(team){
+  storyMembers.replaceChildren();
+  storyMembers.hidden=!team||!storyFilter.value;
+  if(storyMembers.hidden)return;
+  const roster=new Map();
+  for(const t of data.tasks){
+   if(!inStory(t))continue;
+   const row=roster.get(t.assignee_id)||{name:t.person,active:0};
+   if(t.status!=="cancelled")row.active++;
+   roster.set(t.assignee_id,row);
+  }
+  const count=[...roster.values()].filter(row=>row.active).length;
+  text(storyMembers,"strong",count+(count===1?" assigned member":" assigned members"));
+  for(const [id,row] of [...roster].sort((a,b)=>Number(!a[1].active)-Number(!b[1].active)||a[1].name.localeCompare(b[1].name))){
+   const button=document.createElement("button");
+   button.type="button";button.dataset.cancelled=String(!row.active);
+   button.textContent=row.name+(row.active?" · "+row.active+" "+(row.active===1?"task":"tasks"):" · Cancelled");
+   button.setAttribute("aria-pressed",String(memberFilter.value===id));
+   button.onclick=()=>{
+    const selected=memberFilter.value===id;
+    clearTaskFilters();
+    if(!selected)memberFilter.value=id;
+    render();
+    [...storyMembers.querySelectorAll("button")].find(b=>b.textContent===button.textContent)?.focus({preventScroll:true});
+   };
+   storyMembers.append(button);
+  }
+ }
  function fillRoleFilter(){
   const previous=roleFilter.value;
-  const roles=[...new Set([...data.people.map(positionOf),...data.tasks.map(taskRole)])].sort((a,b)=>a.localeCompare(b));
+  const roles=[...new Set([...(storyFilter.value?[]:data.people.map(positionOf)),...data.tasks.filter(inStory).map(taskRole)])].sort((a,b)=>a.localeCompare(b));
   roleFilter.replaceChildren(new Option("All Roles",""));
   for(const role of roles)roleFilter.add(new Option(role,role));
   if(roles.includes(previous))roleFilter.value=previous;
  }
  function fillMemberFilter(){
   const previous=memberFilter.value, names=new Map();
-  for(const p of data.people){
+  if(!storyFilter.value)for(const p of data.people){
    if(!roleFilter.value||positionOf(p)===roleFilter.value)names.set(p.id,p.display_name);
   }
   for(const t of data.tasks){
-   if(!names.has(t.assignee_id)&&(!roleFilter.value||taskRole(t)===roleFilter.value))names.set(t.assignee_id,t.person);
+   if(inStory(t)&&!names.has(t.assignee_id)&&(!roleFilter.value||taskRole(t)===roleFilter.value))names.set(t.assignee_id,t.person);
   }
   memberFilter.replaceChildren(new Option("All Members",""));
   for(const [id,name] of [...names].sort((a,b)=>a[1].localeCompare(b[1])))memberFilter.add(new Option(name,id));
@@ -228,20 +276,20 @@ export function initTasks(call){
  }
  roleFilter.onchange=()=>{linkedTaskId="";memberFilter.value="";fillMemberFilter();render()};
  memberFilter.onchange=()=>{linkedTaskId="";render()};
- async function refresh(){data=await call({action:"tasks"});fillRoleFilter();fillMemberFilter();fillPicker();render()}
+ async function refresh(){data=await call({action:"tasks"});fillStories();fillRoleFilter();fillMemberFilter();fillPicker();render()}
  async function run(fn,{topOnly=false}={}){if(busy)return;busy=true;const panel=$("taskPanel");panel.inert=true;
  const label=document.activeElement?.closest("button")?.textContent;
  const finish=waiting((label?label+" · ":"")+"Processing…");message.textContent="Please wait…";try{const result=await fn()||"Done.";message.textContent=topOnly||scope==="team"&&!$("taskList").hidden?"":result;finish(result)}catch(e){message.textContent=({revisionDeadline:"Choose a future revision date and time (Myanmar Time).",alreadyAssigned:"Already Assigned. Check Project Files.",fileRequired:"Attach a project file or HTTPS link first.",attachmentIncomplete:"file တင်ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ file အောက်က အခြေအနေကို စစ်ပါ။ ပြန်တင်လိုမှ «Retry Upload» ကို နှိပ်ပါ။",category:"file အမျိုးအစားအမည်ကို စာလုံး ၆၀ အတွင်း ဖြည့်ပေးပါ။",startBot:"bot chat ကို ဖွင့်ပြီး Start နှိပ်ပါ။ ပြီးရင် file ယူရန် ပြန်နှိပ်ပါ။",copyFailed:"မူရင်း file ကို ပို့မရပါ။ တာဝန်ပေးသူထံ file ပြန်စစ်ခိုင်းပါ။",fileUnknown:"ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ bot chat ထဲ အရင်စစ်ပါ။",fileWait:"ခဏစောင့်ပြီးမှ file ယူရန် ပြန်နှိပ်ပါ။",desktopOffline:"MMSA Desktop Manager သို့မဟုတ် MMSA Upload ကို ဖွင့်ပေးပါ။",desktopAccount:"ကွန်ပျူတာ Telegram အကောင့်နှင့် အသုံးပြုခွင့် ပြန်စစ်ပေးပါ။",archiveUnknown:"Telegram ဆီ ပို့ပြီးကြောင်း အတည်မပြုနိုင်သေးပါ။ channel ထဲတွင် file ရောက်ပါက စာ link ကို ကူးတွဲပေးပါ။",archiveBusy:"channel သို့ file ပို့နေပါသည်။ ခဏနေ ပြန်စမ်းပေးပါ။",archiveRejected:"channel သို့ file ပို့မရသေးပါ။ ပြန်ကြိုးစားပေးပါ။",pastDue:"နောက်ဆုံးတင်ရမည့် ရက်နှင့်အချိန်ကို ယခုအချိန်ထက် နောက်ကျအောင် ရွေးပေးပါ။",telegram:"Telegram ချိတ်ဆက်ချိန် ကုန်သွားပါပြီ။ ဖြည့်ထားသည့်စာကို ကူးထားပြီး Bot မှ form ပြန်ဖွင့်ပါ။",expired:"တောင်းဆိုထားသည့်အချိန် ကျော်သွားပါပြီ။ မူလအချိန်အတိုင်း ထားမည်ကို ရွေးပြီး အချိန်အသစ် ပြန်တောင်းနိုင်ပါတယ်။",fileSize:"ဖိုင်အရွယ်အစား ကန့်သတ်ချက် ကျော်နေပါတယ်။",upload:"file တင်ရာတွင် ပြဿနာရှိသည်။ ပြန်စမ်းပေးပါ။",waiting:"ရှေ့အလုပ် အတည်ပြုရန် စောင့်နေသည်။",changed:"အခြေအနေ ပြောင်းသွားပါပြီ။ စာရင်းပြန်ဖွင့်ပါ။",form:"အကွက်များကို ပြန်စစ်ပါ။",denied:"ဤလုပ်ဆောင်ချက်အတွက် ခွင့်ပြုချက် မရှိပါ။"})[e.message]||"မရသေးပါ။ စာရင်းပြန်ဖွင့်ပြီး စစ်ပေးပါ။";finish(message.textContent,"error")}finally{panel.inert=false;busy=false}}
  function text(box,tag,value){const el=document.createElement(tag);el.textContent=value;box.append(el)}
  $("resetTasks").onclick=()=>{
-  linkedTaskId="";roleFilter.value=memberFilter.value=statusFilter.value=preset.value=from.value=to.value="";
-  fillMemberFilter();render();
+  storyFilter.value="";clearTaskFilters();render();
  };
  function render(){
  const box=$("taskCards");box.replaceChildren();
  $("workPeriodPanel").hidden=scope==="team";
  $("taskMemberWrap").hidden=$("taskRoleWrap").hidden=scope!=="team";
  const team=scope==="team";
+ $("taskStoryWrap").hidden=!team;showStoryMembers(team);
  $("assignedDates").hidden=!team;
  $("customDates").hidden=preset.value!=="custom";
  const range=team?dateRange():null;
@@ -254,6 +302,7 @@ export function initTasks(call){
  const matched=data.tasks.filter(t=>{
   if(linkedTaskId && t.id!==linkedTaskId)return false;
   if(!team)return t.assignee_id===data.self;
+  if(!inStory(t))return false;
   if(roleFilter.value && taskRole(t)!==roleFilter.value)return false;
   if(memberFilter.value && t.assignee_id!==memberFilter.value)return false;
   if(statusFilter.value && t.status!==statusFilter.value)return false;
@@ -590,6 +639,7 @@ export function initTasks(call){
      try{await refresh();fillPositions()}catch{return summary+" Refresh to update the task list."}
      return summary+" Choose the next assignee and file.";
     }
+    if(storyFilter.value){storyFilter.value="";clearTaskFilters()}
     form.reset();shared.load();form.hidden=true;scope="team";$("taskList").hidden=false;
     try{await refresh()}catch{return "Task saved. စာရင်းကို ပြန်ဖွင့်ကြည့်ပါ။"}
     return feedback(r);
