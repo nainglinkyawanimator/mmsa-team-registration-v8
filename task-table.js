@@ -5,10 +5,25 @@ function node(tag,value="",cls=""){
  if(cls)el.className=cls;
  return el;
 }
+function assignedAssets(t){
+ return (t.events||[]).filter(e=>e.status==="assigned").flatMap(e=>e.assets||[]);
+}
 export function fileNames(t){
- return (t.events||[]).filter(e=>e.status==="assigned").flatMap(e=>e.assets||[]).filter(a=>{
-  try{return a.name&&(!a.url||a.name!==new URL(a.url).hostname)}catch{return !!a.name}
- }).map(a=>a.name);
+ return assignedAssets(t).map((a,i)=>{
+  if(a.name?.trim())return a.name;
+  try{return new URL(a.url).hostname}catch{return "File "+(i+1)}
+ });
+}
+export function assignmentParts(t){
+ const parts=new Set();
+ for(const file of assignedAssets(t)){
+  if(file.kind==="Shared")continue;
+  const name=(file.name||"").trim();
+  for(const match of name.matchAll(/(?:^|[\s_.,&+()-])(P\d+)(?=$|[\s_.,&+()-])/gi)){
+   parts.add(match[1].toUpperCase());
+  }
+ }
+ return parts;
 }
 export function taskLayout(box,labels,date,folderActions=()=>null){
  const records=new WeakMap();
@@ -30,9 +45,9 @@ export function taskLayout(box,labels,date,folderActions=()=>null){
   if(state.folders)project.append(state.folders);
   person.append(node("span",t.person),node("small",t.position));
   const names=fileNames(t);
-  const list=node("span",names.length?names.slice(0,2).join(", "):"—","filePreview");
-  list.title=names.join(", ");files.append(list);
-  if(names.length>2)files.append(node("small","+"+(names.length-2)+" more"));
+  const list=node("div",names.length?"":"—","filePreview");
+  for(const name of names)list.append(node("span",name));
+  files.append(list);
   const badge=node("span",labels[t.status]||t.status,"taskBadge");
   badge.dataset.status=t.status;status.append(badge);
   const due=date(t);
