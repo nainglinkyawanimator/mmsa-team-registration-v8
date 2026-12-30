@@ -14,17 +14,6 @@ export function fileNames(t){
   try{return new URL(a.url).hostname}catch{return "File "+(i+1)}
  });
 }
-export function assignmentParts(t){
- const parts=new Set();
- for(const file of assignedAssets(t)){
-  if(file.kind==="Shared")continue;
-  const name=(file.name||"").trim();
-  for(const match of name.matchAll(/(?:^|[\s_.,&+()-])(P\d+)(?=$|[\s_.,&+()-])/gi)){
-   parts.add(match[1].toUpperCase());
-  }
- }
- return parts;
-}
 export function taskLayout(box,labels,date,folderActions=()=>null){
  const records=new WeakMap();
  function placeFolders(card,folders){

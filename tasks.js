@@ -1,5 +1,5 @@
 import {projectFiles} from "./project-files.js?v=zip-1";
-import {taskLayout,fileNames,assignmentParts} from "./task-table.js?v=parts-1";
+import {taskLayout,fileNames} from "./task-table.js?v=parts-2";
 import {timePicker,localStamp} from "./time12.js?v=1";
 import {announce,waiting} from "./feedback.js?v=upload-3";
 import {setupShare} from "./share.js?v=server-1";
@@ -234,11 +234,8 @@ export function initTasks(call){
   const roster=new Map();
   for(const t of data.tasks){
    if(!inStory(t))continue;
-   const row=roster.get(t.assignee_id)||{name:t.person,active:0,parts:new Set()};
-   if(t.status!=="cancelled"){
-    row.active++;
-    for(const part of assignmentParts(t))row.parts.add(part);
-   }
+   const row=roster.get(t.assignee_id)||{name:t.person,active:0};
+   if(t.status!=="cancelled")row.active++;
    roster.set(t.assignee_id,row);
   }
   const count=[...roster.values()].filter(row=>row.active).length;
@@ -248,10 +245,6 @@ export function initTasks(call){
    button.type="button";button.dataset.cancelled=String(!row.active);
    button.dataset.member=id;
    text(button,"span",row.name+(row.active?" · "+row.active+" "+(row.active===1?"task":"tasks"):" · Cancelled"));
-   if(row.parts.size){
-    const sorted=[...row.parts].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}));
-    text(button,"b",sorted.join(", "));
-   }
    button.setAttribute("aria-pressed",String(memberFilter.value===id));
    button.onclick=()=>{
     const selected=memberFilter.value===id;

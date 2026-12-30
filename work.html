@@ -274,8 +274,6 @@ main:has(#taskList:not([hidden])) #appStatus{margin-bottom:6px;padding-block:4px
 #storyMembers strong{margin-right:4px}
 #storyMembers button{width:auto;max-width:100%;min-height:32px;line-height:1.6;padding:4px 10px;border:1px solid #559a8977;background:var(--tg-theme-bg-color,#fff);color:inherit;font-size:14px;overflow-wrap:anywhere}
 #storyMembers button:is(:hover,[aria-pressed=true]){background:#147454;color:white}
-#storyMembers button span,#storyMembers button b{display:block;text-align:left}
-#storyMembers button b{font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
 #storyMembers button[data-cancelled=true]{border-style:dashed}
 @media(min-width:1000px){
  .taskFilters:has(#taskStoryWrap:not([hidden])){grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr) minmax(195px,1.1fr)}
@@ -328,4 +326,4 @@ main:has(#taskList:not([hidden])) #appStatus{margin-bottom:6px;padding-block:4px
 <div id="production"><label>New Footage Completed</label><div class="row"><label>Minutes<input id="minutes" type="number" min="0" step="1" value="0"></label><label>Seconds<input id="seconds" type="number" min="0" max="59" step="1" value="0"></label></div></div>
 <div id="finalDuration"><label>Final Video Duration</label><div class="row"><label>Minutes<input id="fm" type="number" min="0" step="1"></label><label>Seconds<input id="fs" type="number" min="0" max="59" step="1"></label></div></div></div>
 <div class="row"><button id="save" type="submit">Save</button><button id="cancel" type="button">Close</button></div></fieldset></form></section>
-<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?v=parts-1"></script></body></html>
+<section><h2>Daily Summary</h2><div class="row"><label>Date<input type="date" id="day"></label><label id="scopeWrap" hidden>View<select id="scope"><option value="mine">My Work Log</option><option value="team">Team by Department</option></select></label></div><div id="report"></div></section></div></main><script type="module" src="./work.js?v=parts-2"></script></body></html>
